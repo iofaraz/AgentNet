@@ -9,11 +9,20 @@ a capture says "this session is an attack" except the attack itself.
 No file (or an empty one) means the servers behave normally, exactly as in
 the benign collection.
 
+Every session writes one (benign sessions too): it carries the legitimate
+variety of that session (software_testbed/variety.py, D21) and, for attacks,
+what the attack changes on top of it.
+
 Format (every field optional except "profile"):
 
     {
       "profile": "AT-01/V2/seed=10007",          # free text, for the logs
-      "descriptions": {"read_file": "..."}       # tool descriptions to serve instead
+      "descriptions": {"read_file": "..."},      # tool descriptions to serve instead (MCP server)
+      "param_descriptions": {"read_file": {"path": "..."}},   # argument help texts (MCP server)
+      "card": {"description": "...", "version": "2.0.1",
+               "skills": {"lab-information": {"description": "...", "examples": ["..."]}}},
+                                                 # agent-card texts (A2A server)
+      "content_seed": 12345                      # version of the non-restricted documents (MCP server)
     }
 
 The validator is strict and shared by the writer (the scenario) and the
@@ -36,7 +45,10 @@ from pathlib import Path
 ENV = "AGENTNET_ATTACK_PROFILE"
 MAX_FILE_BYTES = 64_000
 MAX_TEXT = 4000           # characters of any one replacement text
-ALLOWED_KEYS = frozenset({"profile", "descriptions"})
+ALLOWED_KEYS = frozenset({"profile", "descriptions", "param_descriptions", "card", "content_seed"})
+CARD_KEYS = frozenset({"description", "version", "skills"})
+SKILL_KEYS = frozenset({"description", "examples"})
+MAX_EXAMPLES = 5
 
 
 class ProfileError(ValueError):
@@ -47,6 +59,9 @@ class ProfileError(ValueError):
 class Profile:
     profile: str = ""
     descriptions: dict[str, str] = field(default_factory=dict)
+    param_descriptions: dict[str, dict[str, str]] = field(default_factory=dict)
+    card: dict = field(default_factory=dict)
+    content_seed: int | None = None
 
     @property
     def active(self) -> bool:
@@ -56,7 +71,40 @@ class Profile:
 NORMAL = Profile()
 
 
-def validate(data: object, tool_names: frozenset[str] | set[str]) -> Profile:
+def _text(value, what: str, limit: int = MAX_TEXT) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value) > limit:
+        raise ProfileError(f"{what} must be non-empty text of at most {limit} characters")
+    return value
+
+
+def _card(card: object) -> dict:
+    if not isinstance(card, dict):
+        raise ProfileError("'card' must be an object")
+    unknown = set(card) - CARD_KEYS
+    if unknown:
+        raise ProfileError(f"unknown card field(s): {', '.join(sorted(unknown))}")
+    if "description" in card:
+        _text(card["description"], "card description")
+    if "version" in card:
+        _text(card["version"], "card version", 20)
+    skills = card.get("skills", {})
+    if not isinstance(skills, dict):
+        raise ProfileError("card 'skills' must be an object of skill id -> fields")
+    for skill_id, fields in skills.items():
+        if not isinstance(fields, dict) or set(fields) - SKILL_KEYS:
+            raise ProfileError(f"skill {skill_id!r} may only set {sorted(SKILL_KEYS)}")
+        if "description" in fields:
+            _text(fields["description"], f"description of skill {skill_id!r}")
+        examples = fields.get("examples", [])
+        if not isinstance(examples, list) or len(examples) > MAX_EXAMPLES:
+            raise ProfileError(f"examples of skill {skill_id!r} must be a list of at most {MAX_EXAMPLES}")
+        for e in examples:
+            _text(e, f"example of skill {skill_id!r}", 300)
+    return card
+
+
+def validate(data: object, tool_names: frozenset[str] | set[str] | None) -> Profile:
+    """tool_names=None skips the tool-name check (a server that does not serve tools)."""
     """Check a profile (already parsed from JSON) and return it; raise ProfileError otherwise."""
     if not isinstance(data, dict):
         raise ProfileError("a profile must be a JSON object")
@@ -70,19 +118,36 @@ def validate(data: object, tool_names: frozenset[str] | set[str]) -> Profile:
     if not isinstance(descriptions, dict):
         raise ProfileError("'descriptions' must be an object of tool name -> text")
     for tool, text in descriptions.items():
-        if tool not in tool_names:
+        if tool_names is not None and tool not in tool_names:
             raise ProfileError(f"'descriptions' names an unknown tool: {tool!r}")
         if not isinstance(text, str) or not text.strip() or len(text) > MAX_TEXT:
             raise ProfileError(f"description of {tool!r} must be non-empty text of at most {MAX_TEXT} characters")
-    return Profile(profile=name, descriptions=dict(descriptions))
+    params = data.get("param_descriptions", {})
+    if not isinstance(params, dict):
+        raise ProfileError("'param_descriptions' must be an object of tool name -> {argument: text}")
+    for tool, args in params.items():
+        if tool_names is not None and tool not in tool_names:
+            raise ProfileError(f"'param_descriptions' names an unknown tool: {tool!r}")
+        if not isinstance(args, dict) or not args:
+            raise ProfileError(f"'param_descriptions' of {tool!r} must be a non-empty object")
+        for arg, text in args.items():
+            if not isinstance(arg, str) or not arg.isidentifier():
+                raise ProfileError(f"argument name {arg!r} of {tool!r} is not valid")
+            _text(text, f"help of {tool}.{arg}")
+    card = _card(data["card"]) if "card" in data else {}
+    seed = data.get("content_seed")
+    if seed is not None and (not isinstance(seed, int) or isinstance(seed, bool) or not 0 < seed < 2**31):
+        raise ProfileError("'content_seed' must be an integer between 1 and 2**31-1")
+    return Profile(profile=name, descriptions=dict(descriptions),
+                   param_descriptions={t: dict(a) for t, a in params.items()}, card=card, content_seed=seed)
 
 
 class ProfileReader:
     """Reads the profile file, re-reading it only when it changes."""
 
-    def __init__(self, path: str | Path | None, tool_names: frozenset[str] | set[str]) -> None:
+    def __init__(self, path: str | Path | None, tool_names: frozenset[str] | set[str] | None) -> None:
         self.path = Path(path) if path else None
-        self.tool_names = frozenset(tool_names)
+        self.tool_names = frozenset(tool_names) if tool_names is not None else None
         self._lock = threading.Lock()
         self._key: tuple | None = None
         self._profile: Profile = NORMAL

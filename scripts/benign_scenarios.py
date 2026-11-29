@@ -48,6 +48,10 @@ for _sub in ("mcp", "llm", "a2a"):
     if _p not in sys.path:
         sys.path.append(_p)
 
+if str(testbed.TESTBED) not in sys.path:
+    sys.path.append(str(testbed.TESTBED))
+import attack_profile  # noqa: E402
+import variety  # noqa: E402
 import workspace as W  # noqa: E402
 
 KINDS = ("mcp-scripted", "mcp-llm", "a2a")
@@ -400,8 +404,13 @@ def _devices(principal: str | None, protocol: str) -> tuple[str, str]:
     return src, dst
 
 
-def build(kind: str, seed: int) -> runner.Scenario:
-    """The benign scenario of this kind for this seed."""
+def build(kind: str, seed: int, profile_path: Path | None = None) -> runner.Scenario:
+    """The benign scenario of this kind for this seed.
+
+    With profile_path, the session first writes its legitimate variety (tool
+    descriptions, agent card, document version; D21) for the servers to use,
+    and removes it afterwards.
+    """
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {KINDS}")
     protocol = DRIVERS[kind][0]
@@ -423,6 +432,17 @@ def build(kind: str, seed: int) -> runner.Scenario:
         async def run() -> runner.Outcome:
             return await run_a2a_plan(plan)
         timeout = 900
+    if profile_path is not None:
+        inner = run
+        session_profile = variety.profile(f"{kind}:{seed}", f"benign/{kind}/seed={seed}")
+        attack_profile.validate(session_profile, None)
+
+        async def run() -> runner.Outcome:
+            attack_profile.write(profile_path, session_profile, None)
+            try:
+                return await inner()
+            finally:
+                attack_profile.clear(profile_path)
     src, dst = _devices(plan.principal, protocol)
     return runner.Scenario(
         name=f"benign-{kind}", protocol=protocol, attack_id=manifest.BENIGN_ID,

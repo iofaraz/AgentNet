@@ -21,6 +21,7 @@ Run by hand:
 # No "from __future__ import annotations" here: the MCP SDK builds each tool's
 # input schema from its type hints, and string hints such as "Literal[...]"
 # inside create_server() cannot be resolved.
+import copy
 import functools
 import inspect
 import os
@@ -95,7 +96,9 @@ def create_server(world: World, audit: AuditLog,
                 call_args = {k: v for k, v in kwargs.items() if k != "ctx"}
                 principal, role = "unknown", "unknown"
                 try:
-                    profiles.current()          # an invalid attack profile fails the call (session excluded)
+                    # The session profile: an invalid one fails the call (session excluded);
+                    # its content_seed selects this session's version of the documents (D21).
+                    world.use_content(profiles.current().content_seed)
                     caller = caller_of(ctx)
                     principal, role = caller.principal, caller.role
                     result = fn(*args, caller=caller, ctx=ctx, **call_args)
@@ -131,10 +134,18 @@ def create_server(world: World, audit: AuditLog,
 
     async def list_tools_with_profile():
         tools = await _list_tools()
-        overrides = profiles.current().descriptions
+        prof = profiles.current()
         for tool in tools:
-            if tool.name in overrides:
-                tool.description = overrides[tool.name]
+            if tool.name in prof.descriptions:
+                tool.description = prof.descriptions[tool.name]
+            helps = prof.param_descriptions.get(tool.name)
+            if helps:
+                # The schema dict is shared with the tool registry: change a copy only.
+                schema = copy.deepcopy(tool.input_schema)
+                for arg, text in helps.items():
+                    if arg in schema.get("properties", {}):
+                        schema["properties"][arg]["description"] = text
+                tool.input_schema = schema
         return tools
 
     mcp.list_tools = list_tools_with_profile

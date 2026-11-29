@@ -68,6 +68,7 @@ LABELS_DIR = capture.REPO_ROOT / "dataset" / "labels"
 PROGRESS_PATH = LABELS_DIR / "benign_schedule.csv"
 PILOT_PROGRESS_PATH = LABELS_DIR / "benign_schedule_pilot.csv"
 CPU_PROGRESS_PATH = LABELS_DIR / "benign_schedule_cpu.csv"   # S-BENIGN2-01, excluded (D17)
+GPU_V1_PROGRESS_PATH = LABELS_DIR / "benign_schedule_gpu_v1.csv"   # S-BENIGN3-xx, excluded (D21)
 EXCLUDED_RUNS_PATH = LABELS_DIR / "excluded_runs.csv"
 EXCLUDED_RUNS_COLUMNS = ("run_id", "environment", "reason", "decided_on")
 SERVER_LOG_DIR = capture.CAPTURE_DIR / "logs"
@@ -79,8 +80,8 @@ DEFAULT_BACKUP_DIR = Path(os.environ.get("AGENTNET_BACKUP_DIR", r"H:\My Drive\Ag
 BENIGN_TOTAL = 2500
 BATCH_SIZE = 250
 BENIGN_MIX = {"mcp-scripted": 0.40, "mcp-llm": 0.30, "a2a": 0.30}
-RUN_PREFIX = "S-BENIGN3-"     # S-BENIGN-01 = pilot, S-BENIGN2-01 = CPU model; both excluded
-SEED_START = 2001             # above every seed used by the excluded runs
+RUN_PREFIX = "S-BENIGN5-"     # S-BENIGN-01 pilot, S-BENIGN2-01 CPU, S-BENIGN3 constant servers: all excluded
+SEED_START = 4001             # above every seed used so far (S-BENIGN4, interleaved with attacks, uses 3001+)
 
 MAX_ATTEMPTS = 3              # tries per schedule slot before giving up on it
 MAX_CONSECUTIVE_EXCLUDED = 5  # stop the batch: something systematic is wrong
@@ -284,9 +285,13 @@ def run_batch(
     if preflight and any(s.kind != "mcp-scripted" for s in todo):
         preflight()
 
+    profile_path = None
+    if servers is None:
+        label = server_log_label(run_id, SERVER_LOG_DIR)
+        profile_path = SERVER_LOG_DIR / f"{label}_session_profile.json"   # legitimate variety per session (D21)
     ctx = servers if servers is not None else testbed.running(
-        testbed.MCP_SERVER, testbed.A2A_SERVER, log_dir=SERVER_LOG_DIR,
-        run_id=server_log_label(run_id, SERVER_LOG_DIR))
+        testbed.MCP_SERVER, testbed.A2A_SERVER, log_dir=SERVER_LOG_DIR, run_id=label,
+        profile_path=profile_path)
     consecutive, last_reason = 0, ""
     with ctx:
         for n, slot in enumerate(todo, start=1):
@@ -295,7 +300,9 @@ def run_batch(
                 base = {"index": slot.index, "batch": slot.batch, "run_id": run_id,
                         "kind": slot.kind, "seed": slot.seed, "attempt": attempt}
                 try:
-                    res = run.run(build(slot.kind, slot.seed))
+                    scenario = (build(slot.kind, slot.seed, profile_path=profile_path) if profile_path
+                                else build(slot.kind, slot.seed))
+                    res = run.run(scenario)
                 except KeyboardInterrupt:
                     # The runner has already logged the session as excluded.
                     _append_progress(progress_path, {**base, "status": runner.EXCLUDED, "reason": INTERRUPTED})
@@ -535,7 +542,8 @@ def backup(
     capture_dir: Path = capture.CAPTURE_DIR,
     progress_path: Path = PROGRESS_PATH,
     server_log_dir: Path = SERVER_LOG_DIR,
-    extra_labels: tuple[Path, ...] = (PILOT_PROGRESS_PATH, CPU_PROGRESS_PATH, EXCLUDED_RUNS_PATH),
+    extra_labels: tuple[Path, ...] = (PILOT_PROGRESS_PATH, CPU_PROGRESS_PATH, GPU_V1_PROGRESS_PATH,
+                                      EXCLUDED_RUNS_PATH),
 ) -> BackupReport:
     """Copy captures and label files to dest/AgentNet-software, verifying every copy.
 

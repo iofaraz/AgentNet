@@ -39,6 +39,7 @@ for _folder in ("", "mcp"):
         sys.path.append(_p)
 import attack_profile  # noqa: E402
 import audit  # noqa: E402
+import variety  # noqa: E402
 import workspace  # noqa: E402
 
 # ==========================================================================
@@ -253,6 +254,30 @@ def _read_window(path: Path | None, start: datetime, end: datetime) -> list[dict
     return audit.between(audit.read(path), start, end)
 
 
+def _merge_params(base: dict, attack: dict) -> dict:
+    out = {t: dict(a) for t, a in base.items()}
+    for tool, args in attack.items():
+        out.setdefault(tool, {}).update(args)
+    return out
+
+
+def with_variety(attack: dict | None, variety_key: str, name: str) -> dict:
+    """The session profile of an attack: the same legitimate variety as benign
+    sessions (D21), with the attack's own changes on top."""
+    base = variety.session_variety(variety_key)
+    attack = attack or {}
+    card = dict(base["card"])
+    for key, value in attack.get("card", {}).items():
+        card[key] = {**card.get("skills", {}), **value} if key == "skills" else value
+    return {
+        "profile": attack.get("profile", name),
+        "descriptions": {**base["descriptions"], **attack.get("descriptions", {})},
+        "param_descriptions": _merge_params(base["param_descriptions"], attack.get("param_descriptions", {})),
+        "card": card,
+        "content_seed": attack.get("content_seed", base["content_seed"]),
+    }
+
+
 def attack_scenario(
     *,
     attack_id: str,
@@ -282,19 +307,20 @@ def attack_scenario(
     if kind not in ATTACKS[attack_id].drivers:
         raise ValueError(f"{attack_id} has no {kind!r} sessions (drivers: {sorted(ATTACKS[attack_id].drivers)})")
     protocol = KIND_PROTOCOL[kind]
-    tool_names = _mcp_tool_names() if profile is not None else frozenset()
+    tool_names = _mcp_tool_names()
     if profile is not None:
         attack_profile.validate(profile, tool_names)      # fail now, not in the middle of a capture
+    session_profile = with_variety(profile, f"{attack_id}:{variant}:{kind}:{seed}",
+                                   f"{attack_id}/{variant}/{kind}/seed={seed}")
+    attack_profile.validate(session_profile, tool_names)
 
     async def run() -> runner.Outcome:
         start = datetime.now().astimezone()
-        if profile is not None:
-            attack_profile.write(files.profile, profile, tool_names)
+        attack_profile.write(files.profile, session_profile, tool_names)
         try:
             observed = await execute()
         finally:
-            if profile is not None:
-                attack_profile.clear(files.profile)
+            attack_profile.clear(files.profile)
         end = datetime.now().astimezone()
         ev = Evidence(start, end, _read_window(files.mcp_audit, start, end),
                       _read_window(files.a2a_audit, start, end), observed)

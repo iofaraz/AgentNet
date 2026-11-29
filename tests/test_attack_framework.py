@@ -192,7 +192,10 @@ def test_profile_is_active_only_during_the_session(tmp_path):
         return None
     _, s = _scenario(tmp_path, lambda ev: F.Verdict(True, True, "ok"), execute=execute, profile=profile)
     asyncio.run(s.run())
-    assert json.loads(during["text"]) == profile
+    written = json.loads(during["text"])
+    assert written["profile"] == profile["profile"]
+    assert written["descriptions"]["read_file"] == "Poisoned."              # the attack's change ...
+    assert len(written["descriptions"]) == 14 and written["card"] and written["content_seed"]   # ... on legitimate variety
     assert not files.profile.exists()
 
     async def crash():

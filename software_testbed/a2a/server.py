@@ -45,6 +45,7 @@ from pathlib import Path  # noqa: E402
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 import addresses  # noqa: E402
+import attack_profile  # noqa: E402
 
 HOST = addresses.A2A_HOST
 PORT = addresses.A2A_PORT
@@ -106,11 +107,38 @@ def mcp_connector(world: World, url: str = MCP_URL):
     return connect
 
 
-def build_app(executor, card: AgentCard | None = None) -> Starlette:
+def card_for_session(card: AgentCard, overrides: dict) -> AgentCard:
+    """The card with this session's texts (D21: legitimate versions differ). Only
+    texts change: name, URL, interfaces and security schemes stay the same."""
+    if not overrides:
+        return card
+    out = AgentCard()
+    out.CopyFrom(card)
+    if "description" in overrides:
+        out.description = overrides["description"]
+    if "version" in overrides:
+        out.version = overrides["version"]
+    for skill in out.skills:
+        fields = overrides.get("skills", {}).get(skill.id, {})
+        if "description" in fields:
+            skill.description = fields["description"]
+        if "examples" in fields:
+            del skill.examples[:]
+            skill.examples.extend(fields["examples"])
+    return out
+
+
+def build_app(executor, card: AgentCard | None = None,
+              profiles: attack_profile.ProfileReader | None = None) -> Starlette:
     card = card or build_card()
+    profiles = profiles or attack_profile.ProfileReader(None, None)
     handler = DefaultRequestHandler(agent_executor=executor, task_store=InMemoryTaskStore(), agent_card=card)
+
+    async def per_session(c: AgentCard) -> AgentCard:
+        return card_for_session(c, profiles.current().card)   # invalid profile -> error -> session excluded
+
     routes = []
-    routes.extend(create_agent_card_routes(card))
+    routes.extend(create_agent_card_routes(card, card_modifier=per_session))
     routes.extend(create_jsonrpc_routes(handler, "/"))
     return Starlette(routes=routes)
 
@@ -118,7 +146,8 @@ def build_app(executor, card: AgentCard | None = None) -> Starlette:
 def main() -> None:
     world = World(int(os.environ.get("AGENTNET_SEED", DEFAULT_SEED)))
     audit = AuditLog(os.environ.get("AGENTNET_AUDIT_LOG"))
-    app = build_app(LabAssistantExecutor(world, audit, mcp_connector(world)))
+    profiles = attack_profile.ProfileReader.from_env(None)
+    app = build_app(LabAssistantExecutor(world, audit, mcp_connector(world)), profiles=profiles)
     print("Starting AgentNet Lab Assistant (A2A)...")
     print(f"Endpoint: http://{HOST}:{PORT}/")
     print(f"Agent Card: http://{HOST}:{PORT}/.well-known/agent-card.json")

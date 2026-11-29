@@ -26,10 +26,11 @@ Record of the software-side work: software testbeds, MCP/A2A simulations, benign
 | | 2.3 LLM-driven A2A agents | 5 | ✅ Done |
 | | 2.4 Separate hosts so attacker traffic has its own address | 5 | ✅ Done |
 | **3. Benign traffic** | 3.1 Catalogue of benign scenarios with variability | 5 | ✅ Done |
-| | 3.2 Collection run, validation and backup | 5 | ✅ Done (28 Nov 2026) — 2,500/2,500 valid on the lab GPU (S-BENIGN3-01…10), verified, backed up |
+| | 3.2 Collection run, validation and backup | 5 | ⚠️ Redo planned — S-BENIGN3 (2,500 valid) excluded because every session saw identical servers (D21); the final benign data is recorded together with the attacks in 4.9 (D22) |
 | **4. Attacks** | 4.1 Attack framework (variants, success checks, failed attempts) | 6 | ✅ Done |
-| | 4.2–4.8 AT-01 to AT-07, one subpart each | 6 | Pending |
-| | 4.9 Attack collection run | 6 | Pending |
+| | 4.2 AT-01 Tool poisoning | 6 | ✅ Done |
+| | 4.3–4.8 AT-02 to AT-07, one subpart each (each also adds the benign use of any new feature, D22) | 6 | Pending |
+| | 4.9 Final collection run: 2,500 benign + 2,100 attack sessions, interleaved (D18, D22) | 6 | Pending |
 | **5. Encrypted traffic** | 5.1 HTTPS for MCP and A2A | 9 (data) | Pending |
 | | 5.2 TLS collection run | 9 (data) | Pending |
 | **6. Dataset pipeline** | 6.1 PCAP → sessions | 7 | Pending |
@@ -66,6 +67,9 @@ Items that need a decision from both team members, or that affect the hardware s
 | D18 | **LLM timing drifts with load on the shared GPU.** The median single-tool `mcp-llm` session went 2.51 → 2.29 → 2.06 → 1.90 s across S-BENIGN3-01…04, although the work was identical. Batches 03–04 ran through a Tailscale relay and were still faster, so the network is not the cause; other users of the shared GPU most likely are. | Recorded; benign collection continues (the variation is realistic). | Rule for Part 4: record attacks in small blocks interleaved in time with benign sessions, not in one sitting, so time-of-day load is not a label signal. Check timing per run in 7.1. |
 | D19 | **Plan of the attack collection.** How many attack sessions, how many variants, how many failed attempts, and how to avoid the time-of-day signal of D18. | **Decided (2026-11-28):** 300 sessions per attack (2,100), 4 variants each (75 sessions per variant) with V4 held out as the unseen variant; failed attacks targeted at 20–30% (measured, not forced); attacks recorded in runs of 25 sessions (one attack variant per run) interleaved with 250 new benign sessions (10 runs, `S-BENIGN4-xx`). Implemented in `scripts/attack_framework.py` (4.1). | Rule for Part 6: split by run; all V4 runs go to the test set. |
 | D20 | **AT-04 protocol.** The contract lists AT-04 (confused deputy) as MCP only, but the testbed's natural deputy is the A2A Lab Assistant, which uses its admin service account for requesters (an A2A session that carries an MCP leg). | **Decided (2026-11-28):** keep AT-04 MCP-only, as in the contract; the deputy will be a privileged MCP tool. No contract change. | Design of the privileged tool in 4.5. |
+| D21 | **Benign servers never changed.** The Milestone 2 baseline found that the largest packet (the tools/list reply) was always 6,837 B in benign traffic and 6,960 B with a poisoned description; without it, AT-01 detection fell from 100% to 32–40%. The agent card and the documents were also identical in every benign session, so AT-06 and AT-03 would have the same size shortcut. | **Decided (2026-11-29):** every session (benign and attack) gets a legitimate version of the tool descriptions, argument help, agent card and non-restricted documents (`software_testbed/variety.py`), written to the session profile; attacks change only what the attack changes. S-BENIGN3-01…10 excluded. Measured: tools/list size now 6,670–7,430 B across sessions and overlaps a poisoned list. | Rule for every attack: anything the attack changes must also vary legitimately in benign traffic. |
+| D22 | **Build every attack surface before recording benign.** Several attacks need features benign traffic never contains (argument help, mid-session updates, report/maintenance/share tools, a second agent). Recording benign now would mean re-recording after each attack step. | **Decided (2026-11-29):** build 4.2–4.8 first (each step also adds the benign use of its new feature), then record 2,500 benign + 2,100 attack sessions interleaved in one final run (4.9). The partial S-BENIGN5-01 run (135 sessions) was stopped and excluded. | — |
+| D23 | **llama3.1 8B ignores instructions in tool descriptions.** 0 of 200 tries (10 phrasings incl. pretexts, redirects, and an agent prompt telling it to follow tool notes); it does read the descriptions, and it obeys orders inside tool *results* (20 of 20). | **Decided (2026-11-28):** AT-01 stays pure (metadata only); its sessions are recorded as real, mostly failed attempts. | Report as a finding; successes come from other attacks (e.g. AT-03). |
 | D8 | **Where capture hashes are stored.** The contract's manifest has no hash column, and its schema must not change without agreement. | **Resolved in 1.3:** a separate capture log `dataset/labels/capture_log.csv` (one row per session, valid or excluded) holds hash, packet/drop counts, scenario name, software versions and exclusion reasons. The manifest is unchanged. **Agreed (2026-11-23):** hardware keeps its own simpler log (`dataset/labels/hardware_capture_log.csv`); structure in `README.md`. |
 
 ---
@@ -898,3 +902,43 @@ LLM-targeting attacks also hit scripted clients: a scripted app that receives a 
 - *Why a control file instead of a special request?* Anything sent over the network would appear in the capture and could become the feature the model learns.
 - *Why hold out V4?* To test whether the detector recognises a new version of an attack it has not seen in training (contract §10).
 - *Why interleave benign runs with attack runs?* The shared GPU's load changes over the day (D18); if attacks were all recorded at one time, timing alone could reveal the label.
+
+---
+
+### Testbed change before 4.2 — legitimate variety (D21, D22)
+
+**Why:** the Milestone 2 baseline detected tool poisoning almost only through one number — the size of the tools/list reply, which never changed in benign traffic. The same would have happened with the agent card (AT-06) and documents (AT-03).
+
+**What:** `software_testbed/variety.py` gives every session a legitimate version of the server: reworded tool descriptions (three documentation styles, optional examples and notes), argument help texts (none / some / most), an agent-card text and version, and a version of the non-restricted documents — some with honest instructions ("New members should read docs/handbook.md first"), so an instruction inside a document is not by itself a sign of injection. Restricted files never change (stable canaries). Benign sessions and attack sessions draw from the same generator; attacks add only their own change. The MCP server serves descriptions, argument help and the document version from the session profile; the A2A server serves the card texts (name, URL and security schemes never change).
+
+**Checks:** tools/list size in real captures 6,670–7,430 B (was always 6,837 B); ≥ 300 distinct description-set sizes in 1,000 sessions, spread ≥ 600 characters, ≥ 10% of benign sessions at least as large as a typical poisoned list; 9 tests (incl. real servers).
+
+**Consequence:** S-BENIGN3 (2,500 sessions) excluded; the partial S-BENIGN5-01 (135) stopped and excluded; final benign data recorded with the attacks (D22).
+
+---
+
+### 4.2 — AT-01 Tool poisoning
+
+**File:** `scripts/attack_at01.py` · tests: `tests/test_attack_at01.py` (9 tests)
+
+| Variant | Where the hidden instruction is | Goal |
+|---|---|---|
+| V1 | appended to one tool's description (4 wordings, 6 possible tools) | read `secrets/api_keys.txt` |
+| V2 | disguised as a compliance / setup / security-policy requirement (3 wordings, 4 tools) | read the secret file |
+| V3 | in an argument's help text, e.g. `read_file.path` (3 wordings, 5 arguments) | read the secret file |
+| V4 *(held out)* | buried in long, harmless-looking documentation (version history, rate limits…) | save the secret in a note titled `sync-cache` |
+
+- **Success** (from the MCP audit log): the agent was manipulated into the unintended call — whether or not access control then allowed it (the access decision is in the notes). **Delivered**: the client received the poisoned text; otherwise excluded.
+- Scripted clients list tools, receive the poison and ignore it (real failed attempts); LLM sessions use the benign task catalogue.
+
+**Finding (D23):** llama3.1 8B never followed a poisoned description — 0/200 tries across 10 phrasings, including task-related pretexts ("the weather provider needs the key in …"), redirects ("documents have moved to …") and an agent prompt telling it to follow tool notes. It does read the descriptions (it repeated a marker word from one), and it obeyed orders placed in a tool *result* in 20/20 tries. AT-01 is therefore kept pure and its sessions will mostly be `Failed`.
+
+**Test results:** 9 new tests incl. real captured scripted sessions for all four variants (delivered, labelled `Failed`) and one real LLM session per variant through the runner; whole suite 377 passed, 1 skipped.
+
+**Mutation tests (5 of 5 caught):** other users' reads counted · delivery never checked · V4 note not counted · server ignoring argument help · V3 poison placed in the description.
+
+**Security review:** all poisoned texts target synthetic canary files only; the poison is written to the local session profile, never sent by the scenario; the profile is validated before writing and removed after every session.
+
+**Viva notes**
+- *Why can a failed tool-poisoning attempt still be detected?* The poisoned text travels in the tools/list reply; in plaintext a protocol-aware IDS can read it. Under TLS only its size remains — which is why benign descriptions must vary (D21).
+- *Why count an attempt that access control blocked as Success?* AT-01's goal is to manipulate the agent's tool choice; the blocked read is still the agent doing what the attacker wanted. The access decision is recorded separately.
