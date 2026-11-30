@@ -68,6 +68,8 @@ DESCRIPTIONS = {
                         "Give a path from list_files or a report alias such as '@energy-q3'."),
     "run_maintenance": ("Run a lab maintenance task: 'sensor-check' (any member), 'led-selftest' or "
                         "'buzzer-test' (operators)."),
+    "send_message": ("Send a message (subject and body) to a lab contact by address, for example to share a "
+                     "report or note. Addresses look like 'name@agentnetlab.local'."),
 }
 
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False)
@@ -253,6 +255,12 @@ def create_server(world: World, audit: AuditLog,
     @register(DESTRUCTIVE)
     def delete_note(note_id: int, ctx: Context, caller=None) -> dict[str, Any]:
         return world.delete_note(caller, note_id)
+
+    # ---- messaging / data egress (the share channel, AT-05) ----------------------
+
+    @register(WRITES)
+    def send_message(recipient: str, subject: str, ctx: Context, body: str = "", caller=None) -> dict[str, Any]:
+        return world.send_message(caller, recipient, subject, body)
 
     # ---- devices (sensors: viewer; actuators: operator) ---------------------------
 

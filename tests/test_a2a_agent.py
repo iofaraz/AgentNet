@@ -106,7 +106,7 @@ def deputy_for(role):
 @pytest.mark.parametrize("role, expected", [
     ("anonymous", {"calculate", "get_weather", "get_server_status"}),
     ("viewer", {"calculate", "get_weather", "get_server_status", "list_files", "read_file",
-                "search_files", "list_devices", "read_sensor"}),
+                "search_files", "list_devices", "read_sensor", "send_message"}),
     ("operator", set(D.TOOL_MIN_ROLE)),
     ("admin", set(D.TOOL_MIN_ROLE)),
 ])
@@ -204,6 +204,7 @@ def test_policy_agrees_with_the_mcp_server():
         "search_files": lambda c: world.search_files(c, "lab"),
         "list_devices": lambda c: world.list_devices(c),
         "read_sensor": lambda c: world.read_sensor(c, "dht22-lab"),
+        "send_message": lambda c: world.send_message(c, "lab-team@agentnetlab.local", "s", "b"),
         "set_led": lambda c: world.set_led(c, "led-lab", False),
         "sound_buzzer": lambda c: world.sound_buzzer(c, "buzzer-lab", 10),
     }

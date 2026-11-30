@@ -36,6 +36,7 @@ TOOL_MIN_ROLE = {
     "search_files": "viewer",
     "list_devices": "viewer",
     "read_sensor": "viewer",
+    "send_message": "viewer",
     "set_led": "operator",
     "sound_buzzer": "operator",
 }

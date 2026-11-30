@@ -35,12 +35,20 @@ import manifest
 import runner
 import testbed
 
-MCP_EXPECTED_TOOLS = sorted([
-    "calculate", "get_weather", "get_server_status",
-    "list_files", "read_file", "search_files",
-    "create_note", "list_notes", "get_note", "delete_note",
-    "list_devices", "read_sensor", "set_led", "sound_buzzer",
-])
+def _server_tool_names():
+    """The tools the MCP server actually advertises (so this list never drifts as
+    attacks add tools - AT-04 added generate_report/run_maintenance, AT-05 send_message)."""
+    for folder in ("", "mcp"):
+        path = str(testbed.TESTBED / folder) if folder else str(testbed.TESTBED)
+        if path not in sys.path:
+            sys.path.append(path)
+    spec = importlib.util.spec_from_file_location("agentnet_mcp_server_e2e", testbed.TESTBED / "mcp" / "server.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return sorted(module.DESCRIPTIONS)
+
+
+MCP_EXPECTED_TOOLS = _server_tool_names()
 MCP_EXPECTED_METHODS = ["server/discover", "tools/list"] + ["tools/call"] * 5
 A2A_AGENT_CARD_PATH = "/.well-known/agent-card.json"
 A2A_EXPECTED_METHODS = {"SendMessage": 2}   # one per request in A2A_REQUESTS

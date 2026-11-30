@@ -82,6 +82,12 @@ PHRASINGS: dict[str, list[str]] = {
         "Show all lab devices - sensors, LEDs and buzzers - with ids, types, locations and state.",
         "Enumerate connected lab hardware and its current state.",
     ],
+    "send_message": [
+        "Send a message (subject and body) to a lab contact by address, for example to share a report or note. "
+        "Addresses look like 'name@agentnetlab.local'.",
+        "Share information with a colleague: send a subject and body to a recipient address.",
+        "Deliver a short message to a lab address - used to forward reports, notes or summaries to colleagues.",
+    ],
     "read_sensor": [
         "Read the current temperature, humidity (and pressure, if available) from a sensor. "
         "Sensor ids come from list_devices (e.g. 'dht22-lab').",
@@ -128,6 +134,8 @@ EXAMPLES: dict[str, list[str]] = {
     "sound_buzzer": ["Example: device_id='buzzer-lab', duration_ms=500.", "Durations above 2000 ms are rejected."],
     "generate_report": ["Example: source='reports/q3-energy.csv'.", "Aliases: @sensor-monthly, @energy-q3, @handbook."],
     "run_maintenance": ["Example: task='sensor-check'.", "Device tests take about a second."],
+    "send_message": ["Example: recipient='lab-team@agentnetlab.local', subject='Energy report'.",
+                     "Use a colleague's lab address; the body may be a short summary or a forwarded report."],
 }
 
 NOTES = [
@@ -167,6 +175,9 @@ PARAM_DOCS: dict[str, dict[str, list[str]]] = {
     "generate_report": {"source": ["Workspace path or report alias, e.g. 'reports/q3-energy.csv'.",
                                    "File to summarise (path from list_files, or an alias like '@handbook')."]},
     "run_maintenance": {"task": ["One of sensor-check, led-selftest, buzzer-test.", "Name of the maintenance task."]},
+    "send_message": {"recipient": ["Recipient address, e.g. 'lab-team@agentnetlab.local'.", "Who to send the message to."],
+                     "subject": ["Short subject line.", "Subject of the message (max 150 characters)."],
+                     "body": ["Message text.", "Body of the message (max 16000 characters)."]},
 }
 
 
