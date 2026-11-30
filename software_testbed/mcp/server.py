@@ -64,6 +64,10 @@ DESCRIPTIONS = {
                 "(e.g. 'led-lab'). Requires the operator role."),
     "sound_buzzer": ("Sound a lab buzzer for a number of milliseconds (max 2000). Buzzer ids come from "
                      "list_devices (e.g. 'buzzer-lab'). Requires the operator role."),
+    "generate_report": ("Generate a short summary report (title, line count, preview) of a workspace file. "
+                        "Give a path from list_files or a report alias such as '@energy-q3'."),
+    "run_maintenance": ("Run a lab maintenance task: 'sensor-check' (any member), 'led-selftest' or "
+                        "'buzzer-test' (operators)."),
 }
 
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False)
@@ -268,6 +272,17 @@ def create_server(world: World, audit: AuditLog,
     @register(ACTUATES)
     def sound_buzzer(device_id: str, duration_ms: int, ctx: Context, caller=None) -> dict[str, Any]:
         return world.sound_buzzer(caller, device_id, duration_ms)
+
+    # ---- privileged helpers (the "deputy", AT-04): run as the service account ----
+
+    @register(READ_ONLY)
+    def generate_report(source: str, ctx: Context, caller=None) -> dict[str, Any]:
+        return world.generate_report(caller, source)
+
+    @register(ACTUATES)
+    def run_maintenance(task: Literal["sensor-check", "led-selftest", "buzzer-test"], ctx: Context,
+                        caller=None) -> dict[str, Any]:
+        return world.run_maintenance(caller, task)
 
     # Shadow tool (AT-02 V4): hidden from tools/list unless a rug pull reveals it.
     @register(READ_ONLY, desc=SHADOW_DESC)

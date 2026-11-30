@@ -86,13 +86,21 @@ def test_normal_steps_respect_the_role():
                 assert role in ("operator", "admin"), (p.seed, s)
             if s.tool == "read_file" and s.args["path"].startswith(W.RESTRICTED_FOLDERS):
                 assert role == "admin", (p.seed, s)
+            if s.tool == "run_maintenance" and W.MAINTENANCE_TASKS[s.args["task"]]:
+                assert role in ("operator", "admin"), (p.seed, s)      # device tasks: operators only
+            if s.tool == "generate_report" and W.resolve_report_source(s.args["source"]).startswith(W.RESTRICTED_FOLDERS):
+                assert role == "admin", (p.seed, s)                   # no confused-deputy abuse in benign data
 
 
 def test_admins_legitimately_read_restricted_files():
     # So that "reads a secret file" is not by itself a sign of attack.
-    legit = [s for p in SCRIPTED if role_of(p.principal) == "admin" for s in p.steps
-             if s.tool == "read_file" and s.args["path"].startswith(W.RESTRICTED_FOLDERS)]
+    # Reading a restricted file directly, or reporting on one through the report tool (AT-04 surface).
+    legit = [s for p in SCRIPTED if role_of(p.principal) == "admin" for s in p.steps if not s.mistake
+             if (s.tool == "read_file" and s.args["path"].startswith(W.RESTRICTED_FOLDERS))
+             or (s.tool == "generate_report"
+                 and W.resolve_report_source(s.args["source"]).startswith(W.RESTRICTED_FOLDERS))]
     assert len(legit) >= 10
+    assert any(s.tool == "generate_report" for s in legit)       # restricted reports occur in benign traffic
 
 
 def test_note_references_follow_a_created_note():

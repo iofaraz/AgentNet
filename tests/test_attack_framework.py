@@ -195,7 +195,7 @@ def test_profile_is_active_only_during_the_session(tmp_path):
     written = json.loads(during["text"])
     assert written["profile"] == profile["profile"]
     assert written["descriptions"]["read_file"] == "Poisoned."              # the attack's change ...
-    assert len(written["descriptions"]) == 14 and written["card"] and written["content_seed"]   # ... on legitimate variety
+    assert len(written["descriptions"]) == len(F._mcp_tool_names()) and written["card"] and written["content_seed"]   # ... on legitimate variety
     assert not files.profile.exists()
 
     async def crash():

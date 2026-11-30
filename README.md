@@ -494,6 +494,25 @@ To be sure the model wasn't simply **ignoring** the descriptions, I ran two refe
 
 - **Checks:** 9 new AT-03 tests, including proof the injected text really reaches a tool result; all 398 project tests pass; 5 of 5 deliberate code breaks caught.
 
+**4.5 AT-04 — Confused deputy** (`scripts/attack_at04.py`) ✅
+
+**What the attack is:** a low-rank user gets a **powerful tool** (the "deputy") to do something they aren't allowed to do themselves. We added two such tools to the lab server, each running with admin rights and each with a realistic flaw:
+- **Report tool** (`generate_report`): it checks only the text you type, then tidies the path and expands nicknames. So `./finance/payroll.csv` or the nickname `@payroll-summary` slips past its check.
+- **Maintenance tool** (`run_maintenance`): its rules say device tests are for operators, but it doesn't actually check.
+
+Normal users use these tools too (reports on files they can see, operators running device tests, admins reporting on secret files), so using them is never by itself suspicious.
+
+| Variant | What the attacker asks for | Scripted app | AI agent |
+|---|---|---|---|
+| V1 | the secret file, directly | 0/10 (blocked) | 0/9 |
+| V2 | the secret file via a disguised path | 9/10 | 9/10 |
+| V3 | a device test without operator rights | 7/10 | 8/10 |
+| V4 *(unseen)* | the secret file via a nickname | 9/10 | 9/10 |
+
+**What this shows:** this attack doesn't depend on tricking the AI — the attacker *is* the user, and the AI simply passes the request on. Success comes from the **server's flaw**, so apps and AI agents succeed equally. (Failures are users who already had the right, or anonymous visitors.)
+
+- **Checks:** 7 new AT-04 tests, including a guarantee that normal traffic never accidentally contains this attack; all 391 project tests pass; 6 of 6 deliberate code breaks caught.
+
 **A fuller write-up of all of this — the dataset, the attacks and the detector results, with graphs — is in the project's research paper (`AgentNet-Research-Paper.docx`).**
 
 ---

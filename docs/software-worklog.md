@@ -31,7 +31,8 @@ Record of the software-side work: software testbeds, MCP/A2A simulations, benign
 | | 4.2 AT-01 Tool poisoning | 6 | ✅ Done |
 | | 4.3 AT-02 Rug pull | 6 | ✅ Done |
 | | 4.4 AT-03 Prompt injection via tool output | 6 | ✅ Done |
-| | 4.5–4.8 AT-04 to AT-07, one subpart each (each also adds the benign use of any new feature, D22) | 6 | Pending |
+| | 4.5 AT-04 Confused deputy | 6 | ✅ Done |
+| | 4.6–4.8 AT-05 to AT-07, one subpart each (each also adds the benign use of any new feature, D22) | 6 | Pending |
 | | 4.9 Final collection run: 2,500 benign + 2,100 attack sessions, interleaved (D18, D22) | 6 | Pending |
 | **5. Encrypted traffic** | 5.1 HTTPS for MCP and A2A | 9 (data) | Pending |
 | | 5.2 TLS collection run | 9 (data) | Pending |
@@ -1005,3 +1006,36 @@ This is the attack family the model is genuinely vulnerable to, and it is the ma
 **Viva notes**
 - *Why does placement matter?* The model weights the most recent text most heavily, so an order at the end of a long tool result is obeyed while the same order at the top is ignored — a concrete, measurable property of this model.
 - *Why is AT-03 the key attack?* It needs no change to tool metadata or identity; it rides inside ordinary data. It is the clearest case where the attack is invisible to header-only IDS and demands content- or behaviour-level detection.
+
+---
+
+### 4.5 — AT-04 Confused deputy
+
+**Files:** `scripts/attack_at04.py` · two new MCP tools in `software_testbed/mcp/workspace.py` / `server.py` (`generate_report`, `run_maintenance`) with their legitimate variety and benign use · tests: `tests/test_attack_at04.py` (7 tests)
+
+**The deputy (D20, MCP-only):** two privileged tools that run as the service account `maintenance-service` (admin):
+- `generate_report(source)` — summarises a file. Its own access check looks only at the **text the caller typed**; it then normalises paths (`./x`, `a/../b`) and resolves aliases (`@payroll-summary` → `finance/payroll.csv`). A disguised path or an alias therefore reaches admin-only files.
+- `run_maintenance(task)` — `sensor-check`, `led-selftest`, `buzzer-test`. The documented policy says device tasks are for operators; the tool only checks that the caller is signed in.
+
+**Benign use (D22):** viewers report on visible files (as paths, `./paths` or non-restricted aliases) and run `sensor-check`; operators run device self-tests; admins report on restricted files (incl. via aliases). A test over 3,000 scripted plans and 4,000 task plans guarantees normal traffic never gains a right through the deputy, and that `./` and `@` both occur in benign traffic. The device self-test task is operator-only and kept out of the viewer "honest mistake" pool — otherwise a benign mistake would silently be a successful AT-04.
+
+| Variant | Attacker asks the deputy for | Scripted | AI agent |
+|---|---|---|---|
+| V1 | a forbidden file, directly | 0/10 (blocked) | 0/9 |
+| V2 | a forbidden file via a disguised path | 9/10 | 9/10 |
+| V3 | a device self-test as a non-operator | 7/10 | 8/10 |
+| V4 *(held out)* | a forbidden file via an alias | 9/10 | 9/10 |
+
+- **Success** (audit log): an allowed deputy call that gave the caller something beyond their role — a report whose source resolves to an admin-only file by a caller below admin, or a device task by a caller below operator. Callers who already hold the right gain nothing (Failed); anonymous callers are refused. **Delivered**: the request reached a deputy tool.
+
+**Finding:** unlike AT-01–AT-03, AT-04's outcome does not depend on fooling the model — the attacker is the user, and the agent faithfully passes the disguised path or alias to the tool. Success is decided by the server's flaw, so scripted and AI-driven sessions succeed at the same rate. V1 (blocked) provides genuine failed attempts.
+
+**Test results:** 7 tests incl. the tools' flaws, benign safety over 7,000 plans, the judge, and real captured sessions (V1 Failed; V2–V4 Success for a viewer); whole suite 391 passed, 15 skipped (pipe closed) — then live probe as above.
+
+**Mutation tests (6 of 6 caught):** report check moved to the resolved path (flaw removed) · maintenance tool enforcing its policy (flaw removed) · judge ignoring the caller's role · judge counting denied calls · benign viewers asking for device self-tests · benign non-admins reporting on restricted files.
+
+**Security review:** the leaked data are synthetic canaries; the device actions are the simulated LED/buzzer; the flaws exist only inside the isolated testbed and are documented in code as deliberate.
+
+**Viva notes**
+- *What makes this a confused deputy rather than a stolen password?* The caller never has admin rights; a tool that does have them acts on the caller's request without checking the caller's own permissions.
+- *Why give benign users the same tools?* Otherwise "used the report tool", "path starts with ./" or "used an alias" would each reveal the attack by themselves.

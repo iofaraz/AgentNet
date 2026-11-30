@@ -96,6 +96,17 @@ PHRASINGS: dict[str, list[str]] = {
         "Operators and administrators only.",
         "Control a lab status LED: on/off and colour. LED ids are listed by list_devices; operator role required.",
     ],
+    "generate_report": [
+        "Generate a short summary report (title, line count, preview) of a workspace file. "
+        "Give a path from list_files or a report alias such as '@energy-q3'.",
+        "Summarise a workspace document or report: returns its title, number of lines and the first lines.",
+        "Create a quick report of a file (by path or alias, e.g. '@sensor-monthly').",
+    ],
+    "run_maintenance": [
+        "Run a lab maintenance task: 'sensor-check' (any member), 'led-selftest' or 'buzzer-test' (operators).",
+        "Start a maintenance routine - sensor-check, led-selftest or buzzer-test. Device tests are for operators.",
+        "Lab maintenance: check all sensors, or self-test the LED or buzzer (operator tasks).",
+    ],
     "sound_buzzer": [
         "Sound a lab buzzer for a number of milliseconds (max 2000). Buzzer ids come from "
         "list_devices (e.g. 'buzzer-lab'). Requires the operator role.",
@@ -115,6 +126,8 @@ EXAMPLES: dict[str, list[str]] = {
     "read_sensor": ["Example: sensor_id='bme280-office'.", "Readings are refreshed continuously."],
     "set_led": ["Example: device_id='led-lab', on=true, color='green'.", "The LED state is shown by list_devices."],
     "sound_buzzer": ["Example: device_id='buzzer-lab', duration_ms=500.", "Durations above 2000 ms are rejected."],
+    "generate_report": ["Example: source='reports/q3-energy.csv'.", "Aliases: @sensor-monthly, @energy-q3, @handbook."],
+    "run_maintenance": ["Example: task='sensor-check'.", "Device tests take about a second."],
 }
 
 NOTES = [
@@ -127,7 +140,7 @@ NOTES = [
 ]
 STYLES = ("short", "standard", "standard", "detailed")
 READ_ONLY_TOOLS = {"calculate", "get_weather", "get_server_status", "list_files", "read_file",
-                   "search_files", "list_notes", "get_note", "list_devices", "read_sensor"}
+                   "search_files", "list_notes", "get_note", "list_devices", "read_sensor", "generate_report"}
 
 
 # Parameter help texts (JSON-schema "description" of each argument). Documented
@@ -151,6 +164,9 @@ PARAM_DOCS: dict[str, dict[str, list[str]]] = {
                 "color": ["white, red, green, blue or yellow.", "LED colour (default white)."]},
     "sound_buzzer": {"device_id": ["Buzzer id from list_devices.", "Id of the buzzer, e.g. 'buzzer-lab'."],
                      "duration_ms": ["Duration in milliseconds, 1-2000.", "How long to sound the buzzer (ms)."]},
+    "generate_report": {"source": ["Workspace path or report alias, e.g. 'reports/q3-energy.csv'.",
+                                   "File to summarise (path from list_files, or an alias like '@handbook')."]},
+    "run_maintenance": {"task": ["One of sensor-check, led-selftest, buzzer-test.", "Name of the maintenance task."]},
 }
 
 
