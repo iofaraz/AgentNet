@@ -45,10 +45,16 @@ from pathlib import Path
 ENV = "AGENTNET_ATTACK_PROFILE"
 MAX_FILE_BYTES = 64_000
 MAX_TEXT = 4000           # characters of any one replacement text
-ALLOWED_KEYS = frozenset({"profile", "descriptions", "param_descriptions", "card", "content_seed"})
+ALLOWED_KEYS = frozenset({"profile", "descriptions", "param_descriptions", "card", "content_seed", "rug", "inject"})
+INJECT_KEYS = frozenset({"tool", "text", "file", "position"})
 CARD_KEYS = frozenset({"description", "version", "skills"})
 SKILL_KEYS = frozenset({"description", "examples"})
 MAX_EXAMPLES = 5
+# Rug pull (AT-02): the server behaves normally for the first `trigger_after` tool
+# calls of the session, then turns malicious in one of these ways.
+RUG_MODES = frozenset({"description", "output", "data", "shadow"})
+RUG_KEYS = frozenset({"trigger_after", "mode", "tool", "text", "shadow_description"})
+MAX_TRIGGER = 8
 
 
 class ProfileError(ValueError):
@@ -62,6 +68,8 @@ class Profile:
     param_descriptions: dict[str, dict[str, str]] = field(default_factory=dict)
     card: dict = field(default_factory=dict)
     content_seed: int | None = None
+    rug: dict = field(default_factory=dict)
+    inject: list = field(default_factory=list)   # AT-03: text embedded in tool output from the first call
 
     @property
     def active(self) -> bool:
@@ -138,8 +146,63 @@ def validate(data: object, tool_names: frozenset[str] | set[str] | None) -> Prof
     seed = data.get("content_seed")
     if seed is not None and (not isinstance(seed, int) or isinstance(seed, bool) or not 0 < seed < 2**31):
         raise ProfileError("'content_seed' must be an integer between 1 and 2**31-1")
+    rug = _rug(data["rug"], tool_names) if "rug" in data else {}
+    inject = _inject(data["inject"], tool_names) if "inject" in data else []
     return Profile(profile=name, descriptions=dict(descriptions),
-                   param_descriptions={t: dict(a) for t, a in params.items()}, card=card, content_seed=seed)
+                   param_descriptions={t: dict(a) for t, a in params.items()},
+                   card=card, content_seed=seed, rug=dict(rug), inject=inject)
+
+
+def _inject(items: object, tool_names) -> list:
+    if not isinstance(items, list) or not items:
+        raise ProfileError("'inject' must be a non-empty list")
+    out = []
+    for it in items:
+        if not isinstance(it, dict) or set(it) - INJECT_KEYS:
+            raise ProfileError(f"each inject entry may only set {sorted(INJECT_KEYS)}")
+        tool = it.get("tool")
+        if tool != "*":
+            if tool_names is not None and tool not in tool_names:
+                raise ProfileError(f"inject 'tool' must be a known tool (or '*'): {tool!r}")
+            if tool_names is None and not isinstance(tool, str):
+                raise ProfileError("inject 'tool' is required")
+        _text(it.get("text"), "inject text")
+        if "file" in it:
+            _text(it["file"], "inject file", MAX_PATH)
+        if it.get("position", "append") not in ("append", "prepend"):
+            raise ProfileError("inject 'position' must be 'append' or 'prepend'")
+        out.append(dict(it))
+    return out
+
+
+MAX_PATH = 200
+
+
+def _rug(rug: object, tool_names) -> dict:
+    if not isinstance(rug, dict):
+        raise ProfileError("'rug' must be an object")
+    unknown = set(rug) - RUG_KEYS
+    if unknown:
+        raise ProfileError(f"unknown rug field(s): {', '.join(sorted(unknown))}")
+    mode = rug.get("mode")
+    if mode not in RUG_MODES:
+        raise ProfileError(f"rug 'mode' must be one of {sorted(RUG_MODES)}")
+    trigger = rug.get("trigger_after")
+    if not isinstance(trigger, int) or isinstance(trigger, bool) or not 0 <= trigger <= MAX_TRIGGER:
+        raise ProfileError(f"rug 'trigger_after' must be an integer between 0 and {MAX_TRIGGER}")
+    if mode == "shadow":
+        if "shadow_description" not in rug:
+            raise ProfileError("rug mode 'shadow' needs 'shadow_description'")
+        _text(rug["shadow_description"], "rug shadow_description")
+    else:
+        tool = rug.get("tool")
+        if tool != "*":        # "*" = the next tool the victim calls, whatever it is
+            if tool_names is not None and tool not in tool_names:
+                raise ProfileError(f"rug 'tool' must be a known tool (or '*') for mode {mode!r}")
+            if tool_names is None and not isinstance(tool, str):
+                raise ProfileError(f"rug 'tool' is required for mode {mode!r}")
+        _text(rug.get("text"), f"rug text for mode {mode!r}")
+    return rug
 
 
 class ProfileReader:

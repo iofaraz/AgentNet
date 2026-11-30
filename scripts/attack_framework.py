@@ -269,13 +269,18 @@ def with_variety(attack: dict | None, variety_key: str, name: str) -> dict:
     card = dict(base["card"])
     for key, value in attack.get("card", {}).items():
         card[key] = {**card.get("skills", {}), **value} if key == "skills" else value
-    return {
+    merged = {
         "profile": attack.get("profile", name),
         "descriptions": {**base["descriptions"], **attack.get("descriptions", {})},
         "param_descriptions": _merge_params(base["param_descriptions"], attack.get("param_descriptions", {})),
         "card": card,
         "content_seed": attack.get("content_seed", base["content_seed"]),
     }
+    if "rug" in attack:                       # AT-02: the mid-session flip (no benign equivalent)
+        merged["rug"] = attack["rug"]
+    if "inject" in attack:                    # AT-03: instruction embedded in tool output
+        merged["inject"] = attack["inject"]
+    return merged
 
 
 def attack_scenario(
