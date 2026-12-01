@@ -566,7 +566,17 @@ Normal users use the channel too, but **only ever to internal `@agentnetlab.loca
 
 - **Checks:** 6 new AT-07 tests + a real captured session; whole suite green; 6 of 6 deliberate code breaks caught. AT-07 needed no new server feature: the LED/buzzer controls already exist and normal operators and admins already use them.
 
-**All seven attacks are now built.** Next: the final combined recording (2,500 normal + 2,100 attack sessions).
+**All seven attacks are now built.**
+
+**4.9 Final recording** (`scripts/collect_attacks.py final`) 🔄 *in progress*
+
+This records the real dataset: **2,500 normal + 2,100 attack sessions** (plus 250 extra normal sessions mixed into the attack plan).
+- **New recorder for the attacks.** Normal sessions already had one (`collect.py`); the attack plan had none, so I built it. It can be stopped and resumed at any point, waits up to 2 hours if the GPU tunnel drops, and backs up to the shared drive as it goes.
+- **Normal and attack sessions are mixed together in time**, 25 at a time, from start to finish — so the time of day (when the shared GPU is busier or quieter) can't give away which sessions are attacks.
+- **Attacks that never reach their target** are recorded once and not repeated (repeating would replay exactly the same session), and they don't stop the run.
+- **A trap avoided:** the normal-session recorder was about to reuse a run name that's on the "excluded" list, which would have silently thrown away 250 sessions later. The normal data is now recorded as **S-BENIGN6**.
+- **Time:** measured from real sessions, **about 7–8 hours** in total (the old printed estimate of 50+ hours used out-of-date numbers).
+- **Checked before starting:** every type of session in the plan was built once as a test, and a small real test run (one session of every attack plus normal ones) came out fully valid.
 
 **A fuller write-up of all of this — the dataset, the attacks and the detector results, with graphs — is in the project's research paper (`AgentNet-Research-Paper.docx`).**
 

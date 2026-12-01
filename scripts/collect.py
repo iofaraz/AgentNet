@@ -69,6 +69,7 @@ PROGRESS_PATH = LABELS_DIR / "benign_schedule.csv"
 PILOT_PROGRESS_PATH = LABELS_DIR / "benign_schedule_pilot.csv"
 CPU_PROGRESS_PATH = LABELS_DIR / "benign_schedule_cpu.csv"   # S-BENIGN2-01, excluded (D17)
 GPU_V1_PROGRESS_PATH = LABELS_DIR / "benign_schedule_gpu_v1.csv"   # S-BENIGN3-xx, excluded (D21)
+V2_PARTIAL_PROGRESS_PATH = LABELS_DIR / "benign_schedule_v2_partial.csv"   # S-BENIGN5-01 (135), excluded (D22)
 EXCLUDED_RUNS_PATH = LABELS_DIR / "excluded_runs.csv"
 EXCLUDED_RUNS_COLUMNS = ("run_id", "environment", "reason", "decided_on")
 SERVER_LOG_DIR = capture.CAPTURE_DIR / "logs"
@@ -80,12 +81,19 @@ DEFAULT_BACKUP_DIR = Path(os.environ.get("AGENTNET_BACKUP_DIR", r"H:\My Drive\Ag
 BENIGN_TOTAL = 2500
 BATCH_SIZE = 250
 BENIGN_MIX = {"mcp-scripted": 0.40, "mcp-llm": 0.30, "a2a": 0.30}
-RUN_PREFIX = "S-BENIGN5-"     # S-BENIGN-01 pilot, S-BENIGN2-01 CPU, S-BENIGN3 constant servers: all excluded
-SEED_START = 4001             # above every seed used so far (S-BENIGN4, interleaved with attacks, uses 3001+)
+# S-BENIGN-01 pilot, S-BENIGN2-01 CPU, S-BENIGN3 constant servers (D21) and the partial
+# S-BENIGN5-01 (stopped before the attack surfaces existed, D22) are all excluded, so the
+# final benign data is S-BENIGN6, recorded interleaved with the attacks (collect_attacks.py final).
+RUN_PREFIX = "S-BENIGN6-"
+# Above every seed used so far: S-BENIGN4 (interleaved with attacks) 3001+, the excluded
+# S-BENIGN5-01 4001+; attacks use 10001+ and the attack pilot 90001+.
+SEED_START = 5001
 
 MAX_ATTEMPTS = 3              # tries per schedule slot before giving up on it
 MAX_CONSECUTIVE_EXCLUDED = 5  # stop the batch: something systematic is wrong
-TYPICAL_SECONDS = {"mcp-scripted": 7, "mcp-llm": 35, "a2a": 90}  # per session, incl. capture overhead
+# Per session incl. capture overhead: mean time between session starts in the GPU run
+# S-BENIGN3 (2,500 sessions, pauses removed). The older 7/35/90 s were CPU-era values.
+TYPICAL_SECONDS = {"mcp-scripted": 4.1, "mcp-llm": 4.1, "a2a": 9.2}
 
 PROGRESS_COLUMNS = ("index", "batch", "run_id", "kind", "seed", "attempt", "session_id", "status", "reason")
 INTERRUPTED = "interrupted"
@@ -266,19 +274,26 @@ def run_batch(
     max_consecutive: int = MAX_CONSECUTIVE_EXCLUDED,
     echo: Callable[[str], None] = print,
     backend_check: Callable[[Callable[[str], None]], str] | None = ollama_backend_check,
+    limit: int | None = None,
 ) -> Counter:
-    """Run (or resume) one batch. Returns counts of valid / excluded / gave_up / skipped."""
+    """Run (or resume) one batch. Returns counts of valid / excluded / gave_up / skipped.
+
+    limit: run at most this many of the batch's pending slots (the final recording
+    interleaves benign sessions with attack runs 25 at a time, D18/D22)."""
     slots = schedule() if slots is None else slots
     mine = [s for s in slots if s.batch == batch]
     if not mine:
         raise ValueError(f"batch {batch} is not in the schedule")
+    if limit is not None and limit < 1:
+        raise ValueError("limit must be at least 1")
     run_id = run_id_for(batch)
     run = session_runner or runner.SessionRunner(run_id=run_id)
     if run.run_id != run_id:
         raise ValueError(f"session runner has run_id {run.run_id!r}, batch {batch} needs {run_id!r}")
     past = history(read_progress(progress_path), slots)
-    todo = [s for s in mine if slot_state(past.get(s.index, []), max_attempts) == "pending"]
-    counts = Counter(skipped=len(mine) - len(todo))
+    pending = [s for s in mine if slot_state(past.get(s.index, []), max_attempts) == "pending"]
+    counts = Counter(skipped=len(mine) - len(pending))
+    todo = pending[:limit] if limit is not None else pending
     if not todo:
         echo(f"batch {batch}: nothing to do")
         return counts
@@ -543,7 +558,7 @@ def backup(
     progress_path: Path = PROGRESS_PATH,
     server_log_dir: Path = SERVER_LOG_DIR,
     extra_labels: tuple[Path, ...] = (PILOT_PROGRESS_PATH, CPU_PROGRESS_PATH, GPU_V1_PROGRESS_PATH,
-                                      EXCLUDED_RUNS_PATH),
+                                      V2_PARTIAL_PROGRESS_PATH, EXCLUDED_RUNS_PATH),
 ) -> BackupReport:
     """Copy captures and label files to dest/AgentNet-software, verifying every copy.
 

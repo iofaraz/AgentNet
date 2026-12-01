@@ -35,7 +35,7 @@ Record of the software-side work: software testbeds, MCP/A2A simulations, benign
 | | 4.6 AT-05 Data exfiltration | 6 | ✅ Done |
 | | 4.7 AT-06 Agent-card spoofing | 6 | ✅ Done |
 | | 4.8 AT-07 Unauthorised physical actuation | 6 | ✅ Done |
-| | 4.9 Final collection run: 2,500 benign + 2,100 attack sessions, interleaved (D18, D22) | 6 | Pending |
+| | 4.9 Final collection run: 2,500 benign + 2,100 attack sessions, interleaved (D18, D22) | 6 | 🔄 Runner built and dry-run; recording in progress |
 | **5. Encrypted traffic** | 5.1 HTTPS for MCP and A2A | 9 (data) | Pending |
 | | 5.2 TLS collection run | 9 (data) | Pending |
 | **6. Dataset pipeline** | 6.1 PCAP → sessions | 7 | Pending |
@@ -1141,3 +1141,25 @@ This is the attack family the model is genuinely vulnerable to, and it is the ma
 - *An attack with no successes — is it useful?* Yes: an IDS must flag the attempt, not only the outcome. Failed attempts are labelled Attack/Failed, as AT-01 is.
 - *Why does the agent refuse to actuate but agree to read?* Reading only returns information; switching a device has a physical side effect, and the model is markedly more cautious about unrequested side effects.
 - *Why not add a new flawed actuator so AT-07 succeeds?* That would duplicate AT-04's confused-deputy flaw under a new name; AT-07 instead measures the direct and injected forms honestly.
+
+---
+
+### 4.9 — Final collection run (setup)
+
+**Files:** `scripts/collect_attacks.py` (new) · `scripts/collect.py` (run prefix, seeds, `limit`, timing constants) · tests: `tests/test_collect_attacks.py` (12 tests), `tests/test_collect.py` (+2)
+
+**The missing piece:** `collect.py` recorded the benign corpus, but nothing ran the attack plan (D19). `collect_attacks.py` is its attack counterpart: the 94 runs of 25 from `attack_framework.schedule()` (2,100 attack + 250 interleaved benign, S-BENIGN4), each slot dispatched to its attack's `build()`, every attempt recorded in `dataset/labels/attack_schedule.csv` (resumable), LLM-backend outages waited out without using up tries, backups to the shared drive.
+
+**Undelivered attacks are final, not faults.** An attack that never reached its target is excluded (rule 9) — sometimes by design (the A2A assistant hides actuators from a viewer, so AT-07 V1 over A2A cannot deliver). The seed fixes the whole session, so a retry would replay it: such a slot is recorded once as *undelivered* and not retried, and undelivered sessions do not count towards the "5 excluded in a row" stop (which would otherwise halt AT-07 V1 runs).
+
+**One final run, interleaved (D18, D22).** `collect_attacks.py final` alternates units of the two collections — one attack run of 25, or the next 25 benign sessions (`collect.run_batch(..., limit=25)`) — always choosing the collection that is further behind, so attack and benign sessions are spread evenly over the same hours to the very end. Side benefit: servers restart every 25 sessions for both classes; with 250-session benign batches, long-lived benign servers would have handed out larger note IDs than short attack runs — a small size cue.
+
+**Run ID trap avoided.** `collect.py` still named its first batch `S-BENIGN5-01`, which is on the exclusion list (the partial run stopped under D22). Recording under it would have mixed 250 new sessions with the 135 excluded ones and Part 6 would have dropped them all. The benign corpus is now **S-BENIGN6** with seeds from 5001 (above every seed used: S-BENIGN4 3001+, S-BENIGN5-01 4001+; attacks 10001+, pilot 90001+). A test now guarantees no benign run ID is on the exclusion list.
+
+**Timing.** The printed estimates (24.5 h + 28 h) came from CPU-era constants (7/35/90 s per session). Measured on the GPU run S-BENIGN3 (time between session starts, pauses removed): 4.1 s scripted, 4.1 s LLM, 9.2 s A2A → **~3.5 h attack + ~3.9 h benign ≈ 7.4 h**. Constants updated.
+
+**Checks before recording:** every (attack, variant, driver) combination in the plan builds (dispatch errors surface in a test, not hours into the run); fake-runner tests for resume, undelivered-is-final, retry-then-give-up, the failure-streak stop, step limits, the interleaving order and the no-progress guard; an end-to-end **dry run into a temporary folder** — one real session of every attack plus benign, across MCP-LLM and A2A — gave 9/9 valid sessions, outcomes matching the probes, a valid manifest and a passing `verify`, at ~3.6 s per session. The run also asks Windows not to sleep while it is recording (released when it ends).
+
+**Viva notes**
+- *Why not retry an undelivered attack?* Its seed fixes the user, the plan and the model seed, so a retry replays the same session; the exclusion is the honest record.
+- *Why interleave 25 at a time rather than batch by batch?* So no class owns a stretch of hours on the shared GPU (D18), and so server lifetimes match across classes.

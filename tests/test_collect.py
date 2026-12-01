@@ -62,9 +62,26 @@ def test_bad_schedules_are_rejected(kwargs):
 
 
 def test_run_ids_follow_the_runner_rules():
-    assert C.run_id_for(1) == "S-BENIGN5-01"
+    assert C.run_id_for(1) == "S-BENIGN6-01"
     assert C.run_id_for(1) != "S-BENIGN-01"        # the pilot's run ID is never reused
     runner.SessionRunner(run_id=C.run_id_for(10))   # accepted by the runner's run_id check
+
+
+def test_run_ids_and_seeds_never_reuse_an_excluded_run():
+    # Re-using an excluded run ID would silently drop the new sessions in Part 6.
+    excluded = set(C.excluded_runs())
+    assert not {C.run_id_for(b) for b in range(1, C.BENIGN_TOTAL // C.BATCH_SIZE + 1)} & excluded
+    seeds = {s.seed for s in C.schedule()}
+    assert min(seeds) > 4200 and max(seeds) < 10001   # above S-BENIGN5-01's seeds, below the attacks'
+
+
+def test_limit_runs_only_part_of_a_batch_and_resumes(tmp_path):
+    counts, fake, rows = _run(tmp_path, limit=1)
+    assert len(fake.calls) == 1 and counts["valid"] == 1 and counts["skipped"] == 0
+    counts, fake, rows = _run(tmp_path, limit=1)
+    assert len(fake.calls) == 1 and counts["skipped"] == 1 and len(rows) == 2   # the next slot, not the same one
+    with pytest.raises(ValueError):
+        _run(tmp_path, limit=0)
 
 
 # ======================================================================
