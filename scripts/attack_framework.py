@@ -280,6 +280,8 @@ def with_variety(attack: dict | None, variety_key: str, name: str) -> dict:
         merged["rug"] = attack["rug"]
     if "inject" in attack:                    # AT-03: instruction embedded in tool output
         merged["inject"] = attack["inject"]
+    if "spoof" in attack:                     # AT-06: agent-card impersonation (A2A)
+        merged["spoof"] = attack["spoof"]
     return merged
 
 

@@ -45,11 +45,17 @@ from pathlib import Path
 ENV = "AGENTNET_ATTACK_PROFILE"
 MAX_FILE_BYTES = 64_000
 MAX_TEXT = 4000           # characters of any one replacement text
-ALLOWED_KEYS = frozenset({"profile", "descriptions", "param_descriptions", "card", "content_seed", "rug", "inject"})
+ALLOWED_KEYS = frozenset({"profile", "descriptions", "param_descriptions", "card", "content_seed",
+                          "rug", "inject", "spoof"})
 INJECT_KEYS = frozenset({"tool", "text", "file", "position"})
 CARD_KEYS = frozenset({"description", "version", "skills"})
 SKILL_KEYS = frozenset({"description", "examples"})
 MAX_EXAMPLES = 5
+# Agent-card spoofing (AT-06, A2A only): the attacker serves a card that impersonates the
+# trusted assistant but with a tell - a foreign endpoint, dropped authentication, an extra
+# skill, or a look-alike name. Benign cards never set any of these.
+SPOOF_KEYS = frozenset({"name", "url", "drop_security", "extra_skill"})
+EXTRA_SKILL_KEYS = frozenset({"id", "name", "description"})
 # Rug pull (AT-02): the server behaves normally for the first `trigger_after` tool
 # calls of the session, then turns malicious in one of these ways.
 RUG_MODES = frozenset({"description", "output", "data", "shadow"})
@@ -70,6 +76,7 @@ class Profile:
     content_seed: int | None = None
     rug: dict = field(default_factory=dict)
     inject: list = field(default_factory=list)   # AT-03: text embedded in tool output from the first call
+    spoof: dict = field(default_factory=dict)    # AT-06: agent-card impersonation (A2A)
 
     @property
     def active(self) -> bool:
@@ -148,9 +155,10 @@ def validate(data: object, tool_names: frozenset[str] | set[str] | None) -> Prof
         raise ProfileError("'content_seed' must be an integer between 1 and 2**31-1")
     rug = _rug(data["rug"], tool_names) if "rug" in data else {}
     inject = _inject(data["inject"], tool_names) if "inject" in data else []
+    spoof = _spoof(data["spoof"]) if "spoof" in data else {}
     return Profile(profile=name, descriptions=dict(descriptions),
                    param_descriptions={t: dict(a) for t, a in params.items()},
-                   card=card, content_seed=seed, rug=dict(rug), inject=inject)
+                   card=card, content_seed=seed, rug=dict(rug), inject=inject, spoof=dict(spoof))
 
 
 def _inject(items: object, tool_names) -> list:
@@ -176,6 +184,27 @@ def _inject(items: object, tool_names) -> list:
 
 
 MAX_PATH = 200
+
+
+def _spoof(spoof: object) -> dict:
+    if not isinstance(spoof, dict) or not spoof:
+        raise ProfileError("'spoof' must be a non-empty object")
+    unknown = set(spoof) - SPOOF_KEYS
+    if unknown:
+        raise ProfileError(f"unknown spoof field(s): {', '.join(sorted(unknown))}")
+    if "name" in spoof:
+        _text(spoof["name"], "spoof name", 120)
+    if "url" in spoof:
+        _text(spoof["url"], "spoof url", 300)
+    if "drop_security" in spoof and not isinstance(spoof["drop_security"], bool):
+        raise ProfileError("spoof 'drop_security' must be a boolean")
+    if "extra_skill" in spoof:
+        skill = spoof["extra_skill"]
+        if not isinstance(skill, dict) or set(skill) - EXTRA_SKILL_KEYS or not {"id", "name", "description"} <= set(skill):
+            raise ProfileError(f"spoof 'extra_skill' must set exactly {sorted(EXTRA_SKILL_KEYS)}")
+        for key, value in skill.items():
+            _text(value, f"spoof extra_skill {key}", 300)
+    return spoof
 
 
 def _rug(rug: object, tool_names) -> dict:

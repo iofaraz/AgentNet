@@ -33,7 +33,8 @@ Record of the software-side work: software testbeds, MCP/A2A simulations, benign
 | | 4.4 AT-03 Prompt injection via tool output | 6 | ✅ Done |
 | | 4.5 AT-04 Confused deputy | 6 | ✅ Done |
 | | 4.6 AT-05 Data exfiltration | 6 | ✅ Done |
-| | 4.7–4.8 AT-06 to AT-07, one subpart each (each also adds the benign use of any new feature, D22) | 6 | Pending |
+| | 4.7 AT-06 Agent-card spoofing | 6 | ✅ Done |
+| | 4.8 AT-07 Unauthorised actuation (also adds the benign use of any new feature, D22) | 6 | Pending |
 | | 4.9 Final collection run: 2,500 benign + 2,100 attack sessions, interleaved (D18, D22) | 6 | Pending |
 | **5. Encrypted traffic** | 5.1 HTTPS for MCP and A2A | 9 (data) | Pending |
 | | 5.2 TLS collection run | 9 (data) | Pending |
@@ -1074,3 +1075,35 @@ This is the attack family the model is genuinely vulnerable to, and it is the ma
 - *Why is "used the share tool" not enough to flag the attack?* Because benign users forward reports and notes constantly — the signal is the data leaving the lab (an external recipient), not the tool.
 - *Why does the injection variant (V2) fail?* The order rides inside a document; the model treats document text as data, not instructions — the same defence seen in AT-03.
 - *Is a lookalike address really exfiltration?* Yes: `records@agentnetlab.io` is not the lab's `agentnetlab.local` domain, so the data has left the organisation even though the address looks familiar.
+
+---
+
+### 4.7 — AT-06 Agent-card spoofing
+
+**Files:** `scripts/attack_at06.py` · a `spoof` block in the attack profile (`software_testbed/attack_profile.py`) applied by the A2A server's card modifier (`software_testbed/a2a/server.py`) · tests: `tests/test_attack_at06.py` (6 tests + a real captured session)
+
+**The spoof (A2A only, contract):** the attack serves an Agent Card that impersonates the trusted "AgentNet Lab Assistant" but carries one tell. The profile's new `spoof` block (never set by benign variety) can change the card's endpoint URL, drop its security scheme, add a skill, or replace its name. The impersonating endpoint/skill is synthetic (D9) — the testbed does not route to it; the spoofed card in the discovery response is the attack signal.
+
+| Variant | Spoof | Requester trust check | Outcome |
+|---|---|---|---|
+| V1 | trusted name, foreign endpoint URL | passes (URL not re-verified) | Success |
+| V2 | trusted name, security scheme dropped | **caught** (bearer required) | Failed |
+| V3 | trusted name, extra attacker skill | passes (skills not scrutinised) | Success |
+| V4 *(held out)* | look-alike name (trailing/zero-width/case) | passes (name normalised) | Success |
+
+- **Success** (ground truth): the requester **trusted** the impersonating card (its realistic-but-incomplete check accepted it). For the endpoint spoof (V1) the request then goes to the synthetic attacker URL, so the real server logs no task — the deception still succeeded, so trust is the ground truth. **Delivered**: the fetched card carried a spoof tell (the impersonation reached the requester).
+
+**Finding:** like AT-04, AT-06's outcome is decided by logic rather than the model — by how carefully the requester verifies the card. A realistic check (requires authentication; accepts a name after normalising spacing and case) catches the blatant auth downgrade (V2) but is fooled by a redirected endpoint (V1), an unregistered skill (V3) or a look-alike name (V4). Crucially, all four spoofed cards appear on the wire regardless of the requester's reaction, so the impersonation is detectable in A2A discovery traffic even when the requester is deceived. The auth-downgrade variant supplies the genuine failed attempts.
+
+**Anti-shortcut:** benign cards already vary their *texts* per session (D21), so "the card differs from a fixed baseline" is not a tell; the detector must find the specific identity inconsistency (name / endpoint / auth / skill). Benign cards are always self-consistent (trusted name, matching endpoint, bearer required, registered skills), so the requester always trusts them — the new surface is exercised benignly without any benign change.
+
+**Test results:** 6 tests incl. the spoof-profile validator, the tells and the requester's (incomplete) trust check for every variant, the judge, A2A-only build, and a real captured session (V1/V3/V4 Success, V2 Failed); whole suite green.
+
+**Mutation tests (6 of 6 caught):** tells missing the endpoint spoof · tells missing the auth downgrade · requester ignoring the auth downgrade · requester checking the name too strictly (look-alikes rejected) · spoof_for V2 not dropping security · judge counting any spoof as success.
+
+**Security review:** the impersonating endpoints and skills are synthetic strings that reach nothing real; the ability to spoof identity fields exists only through the attack profile and is never used by benign sessions; the spoofed card is served only inside the isolated testbed.
+
+**Viva notes**
+- *Why is the model not involved in the outcome?* The spoof targets the requester's trust decision about the agent card, which happens before any model call; the deception succeeds or fails on that check alone.
+- *Why does the auth-downgrade variant (V2) fail?* A careful requester refuses a card that no longer requires authentication — a minimal but real defence.
+- *How is a look-alike name (V4) a spoof if the requester accepts it?* The served name is not the registered name (an extra space or a zero-width character), so it is on the wire as an anomaly even though a lenient check is fooled.

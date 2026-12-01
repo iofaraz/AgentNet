@@ -532,6 +532,21 @@ Normal users use the channel too, but **only ever to internal `@agentnetlab.loca
 
 - **Checks:** 8 new AT-05 tests, including a guarantee that normal traffic never sends outside the lab; whole suite green; 6 of 6 deliberate code breaks caught. AT-05 is the first attack recorded over **both** MCP and A2A.
 
+**4.7 AT-06 — Agent-card spoofing** (`scripts/attack_at06.py`) ✅ *(A2A only)*
+
+**What the attack is:** an A2A agent advertises itself with an **agent card** (its name, address, login requirement and skills). A requester reads the card, decides to trust the agent, and sends its request — with its token. AT-06 serves a card that **pretends to be the trusted Lab Assistant** but has a tell. The fake address/skill is synthetic (touches nothing real); the spoofed card itself is the signal, visible in the discovery traffic.
+
+| Variant | The spoof | Requester deceived? |
+|---|---|---|
+| V1 | keeps the trusted name but points its address elsewhere | Yes (100%) |
+| V2 | drops the login requirement | **No — caught** (0%) |
+| V3 | adds an extra attacker-controlled skill | Yes (100%) |
+| V4 *(unseen)* | a look-alike name (trailing/zero-width/case) | Yes (100%) |
+
+**What this shows:** like AT-04, the outcome is **decided by logic, not the AI** — it depends on how carefully the requester checks the card, not on the model. A realistic-but-incomplete check (requires a login, accepts a name after ignoring spacing/case) catches the blatant login-drop (V2) but is fooled by a redirected address (V1), an extra skill (V3), or a look-alike name (V4). **All four spoofed cards are on the wire regardless**, so the IDS can detect the impersonation in the discovery traffic even when the requester is deceived.
+
+- **Checks:** 6 new AT-06 tests + a real captured spoofing session; the spoof profile is validated strictly; whole suite green; 6 of 6 deliberate code breaks caught.
+
 **A fuller write-up of all of this — the dataset, the attacks and the detector results, with graphs — is in the project's research paper (`AgentNet-Research-Paper.docx`).**
 
 ---

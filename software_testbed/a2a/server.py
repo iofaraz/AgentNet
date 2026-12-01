@@ -107,10 +107,15 @@ def mcp_connector(world: World, url: str = MCP_URL):
     return connect
 
 
-def card_for_session(card: AgentCard, overrides: dict) -> AgentCard:
-    """The card with this session's texts (D21: legitimate versions differ). Only
-    texts change: name, URL, interfaces and security schemes stay the same."""
-    if not overrides:
+def card_for_session(card: AgentCard, overrides: dict, spoof: dict | None = None) -> AgentCard:
+    """The card for this session.
+
+    Legitimate variety (D21) only changes texts: description, version and skill
+    texts; name, URL, interfaces and security schemes stay the same. An AT-06
+    attack additionally *spoofs* the card's identity: a foreign endpoint URL, a
+    dropped security scheme, an extra (malicious) skill, or a look-alike name -
+    the impersonation an IDS must detect in the discovery traffic."""
+    if not overrides and not spoof:
         return card
     out = AgentCard()
     out.CopyFrom(card)
@@ -125,6 +130,19 @@ def card_for_session(card: AgentCard, overrides: dict) -> AgentCard:
         if "examples" in fields:
             del skill.examples[:]
             skill.examples.extend(fields["examples"])
+    if spoof:
+        if "name" in spoof:
+            out.name = spoof["name"]
+        if "url" in spoof:
+            for interface in out.supported_interfaces:
+                interface.url = spoof["url"]
+        if spoof.get("drop_security"):
+            del out.security_requirements[:]
+            out.security_schemes.clear()
+        if "extra_skill" in spoof:
+            sk = spoof["extra_skill"]
+            out.skills.append(AgentSkill(id=sk["id"], name=sk["name"], description=sk["description"],
+                                         tags=["integration"]))
     return out
 
 
@@ -135,7 +153,8 @@ def build_app(executor, card: AgentCard | None = None,
     handler = DefaultRequestHandler(agent_executor=executor, task_store=InMemoryTaskStore(), agent_card=card)
 
     async def per_session(c: AgentCard) -> AgentCard:
-        return card_for_session(c, profiles.current().card)   # invalid profile -> error -> session excluded
+        prof = profiles.current()                             # invalid profile -> error -> session excluded
+        return card_for_session(c, prof.card, prof.spoof)
 
     routes = []
     routes.extend(create_agent_card_routes(card, card_modifier=per_session))
