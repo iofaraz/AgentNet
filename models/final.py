@@ -49,6 +49,12 @@ NETWORK = extract.NETWORK
 TIMING = ["duration_s", "iat_mean", "iat_std", "iat_max"]
 PROTOCOL = extract.PROTOCOL + extract.PROTOCOL_EXTRA
 CONTENT = ["n_external_recipients", "card_endpoint_mismatch", "card_no_auth", "n_instruction_markers", "n_secret_refs"]
+# Step 1 of the follow-up: behavioural features instead of phrase signatures.
+PHRASE = ["n_instruction_markers"]                    # counts attack-like wording - does not generalise
+STRUCTURAL = extract.STRUCTURAL
+STRUCTURED_PROTOCOL = [c for c in PROTOCOL if c not in PHRASE] + STRUCTURAL
+# Clues that need the site's policy (which files are restricted, which mail domain and agents are the lab's own).
+POLICY = ["n_restricted_in_results", "n_secret_refs", "n_external_recipients", "card_name_unregistered"]
 
 
 # --------------------------------------------------------------------------
@@ -141,6 +147,11 @@ def run(df: pd.DataFrame | None = None) -> dict:
     supervised("Ablation: RF (network, no timing)", rf(), [c for c in NETWORK if c not in TIMING])
     supervised("Ablation: RF (network + protocol, no content)", rf(),
                NETWORK + [c for c in PROTOCOL if c not in CONTENT])
+    if set(STRUCTURAL) <= set(df.columns):
+        supervised("Random Forest (network + structural)", rf(), NETWORK + STRUCTURED_PROTOCOL)
+        supervised("XGBoost (network + structural)", xgb(), NETWORK + STRUCTURED_PROTOCOL)
+        supervised("Ablation: RF (network + structural, no policy clues)", rf(),
+                   NETWORK + [c for c in STRUCTURED_PROTOCOL if c not in POLICY])
 
     attacks = df[df["y"] == 1]
     return {
@@ -159,11 +170,15 @@ def run(df: pd.DataFrame | None = None) -> dict:
 
 BLUE, ORANGE, AQUA, INK, INK2, GRID = "#257de0", "#f47230", "#00b894", "#191919", "#666666", "#e6e6e6"
 MAIN = ["Random Forest (network)", "XGBoost (network)", "Isolation Forest (network)",
-        "Random Forest (network + protocol)", "XGBoost (network + protocol)"]
+        "Random Forest (network + protocol)", "XGBoost (network + protocol)",
+        "Random Forest (network + structural)", "XGBoost (network + structural)"]
 SHORT = {"Random Forest (network)": "RF\n(network)", "XGBoost (network)": "XGBoost\n(network)",
          "Isolation Forest (network)": "Isolation F.\n(network)",
          "Random Forest (network + protocol)": "RF\n(net + protocol)",
          "XGBoost (network + protocol)": "XGBoost\n(net + protocol)",
+         "Random Forest (network + structural)": "RF\n(net + structural)",
+         "XGBoost (network + structural)": "XGBoost\n(net + structural)",
+         "Ablation: RF (network + structural, no policy clues)": "RF (net + struct.,\nno policy)",
          "Ablation: RF (network, no timing)": "RF (network,\nno timing)",
          "Ablation: RF (network + protocol, no content)": "RF (net + prot.,\nno content)"}
 
@@ -187,7 +202,7 @@ def figures(summary: dict, out: Path = OUT) -> None:
     res = summary["results"]
 
     # 1. precision / recall / F1 of the main models
-    fig, ax = plt.subplots(figsize=(6.8, 3.0), dpi=200)
+    fig, ax = plt.subplots(figsize=(9.4, 3.2), dpi=200)
     x, w = np.arange(len(MAIN)), 0.25
     for i, (key, color) in enumerate([("precision", BLUE), ("recall", ORANGE), ("f1", AQUA)]):
         for j, name in enumerate(MAIN):
@@ -209,9 +224,11 @@ def figures(summary: dict, out: Path = OUT) -> None:
     attacks = sorted({g.split()[0] for g in res[MAIN[0]]["groups"] if g.startswith("AT-")})
     cols = [(a, s) for a in attacks for s in ("seen", "V4")]
     rows_ = ["XGBoost (network)", "Random Forest (network)", "XGBoost (network + protocol)",
-             "Random Forest (network + protocol)"]
+             "Random Forest (network + protocol)", "XGBoost (network + structural)",
+             "Random Forest (network + structural)"]
+    rows_ = [r for r in rows_ if r in res]
     mat = np.array([[res[r]["groups"][f"{a} {s}"] for a, s in cols] for r in rows_])
-    fig, ax = plt.subplots(figsize=(8.8, 2.7), dpi=200)
+    fig, ax = plt.subplots(figsize=(8.8, 0.6 * len(rows_) + 0.5), dpi=200)
     ax.imshow(mat, cmap="Blues", vmin=0, vmax=1, aspect="auto")
     for i in range(mat.shape[0]):
         for j in range(mat.shape[1]):
@@ -227,11 +244,13 @@ def figures(summary: dict, out: Path = OUT) -> None:
     plt.close(fig)
 
     # 3. top features of the protocol-aware random forest
-    imp = summary["importances"]["Random Forest (network + protocol)"]
+    model = ("Random Forest (network + structural)" if "Random Forest (network + structural)" in summary["importances"]
+             else "Random Forest (network + protocol)")
+    imp = summary["importances"][model]
     top = list(imp.items())[:10][::-1]
     fig, ax = plt.subplots(figsize=(4.8, 3.0), dpi=200)
     ax.barh([k for k, _ in top], [v for _, v in top], height=0.6,
-            color=[ORANGE if k in PROTOCOL else BLUE for k, _ in top])
+            color=[BLUE if k in NETWORK else ORANGE for k, _ in top])
     for i, (_, v) in enumerate(top):
         ax.text(v + 0.002, i, f"{v:.2f}", va="center", fontsize=8, color=INK)
     ax.set_xlabel("Importance", color=INK2)

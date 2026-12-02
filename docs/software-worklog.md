@@ -42,7 +42,7 @@ Record of the software-side work: software testbeds, MCP/A2A simulations, benign
 | | 6.2 Network-level features | 7 | ✅ Done (16 features) |
 | | 6.3 Protocol-level features | 7 | ✅ Done (22 features) |
 | | 6.4 Label merge, quality checks, leakage-free splits | 7 | ✅ Done (run-level split, V4 held out) |
-| **7. Compare and deliver** | 7.1 Attack vs. benign comparison and charts | 7 | 🔄 Detector comparison done |
+| **7. Compare and deliver** | 7.1 Attack vs. benign comparison and charts | 7 | ✅ Done — detector comparison incl. behavioural features |
 | | 7.2 Phase reports, dataset documentation, pull request | 7 | Pending |
 
 ---
@@ -1230,3 +1230,30 @@ This is the attack family the model is genuinely vulnerable to, and it is the ma
 **Viva notes**
 - *Why is F1 so much lower than in Milestone 2?* The Milestone-2 detector rode a size shortcut; with legitimate variety the task is realistic, and the drop is the honest measurement.
 - *Why not just use the protocol model?* It is far better on seen attacks, but its phrase features generalise poorly; the ablation shows the trade-off between false alarms and unseen-variant detection.
+
+---
+
+### 7.1 — Behavioural (structural) protocol features
+
+**Files:** `features/extract.py` (`STRUCTURAL`, `_structure`, `_rpc_messages`) · `models/final.py` (structural models, policy ablation) · `tests/test_structural_features.py` (2 tests)
+
+**Why:** Part 6 showed that the protocol detector's top feature counted attack-like phrases and generalised poorly to unseen wording (AT-03 V4, AT-07 V4).
+
+**How:** the extractor now reconstructs the conversation in time order — every JSON-RPC request and reply in both directions, each reply matched to its request by id — and derives 15 features about behaviour rather than wording: the longest reply per tool (read_file, search_files, read_sensor, get_weather, generate_report, list_files); the number of distinct tool lists in the session and their size range; calls to a tool absent from the first list; calls after the first untrusted content; calls whose argument value appeared earlier only in a tool reply (provenance); restricted paths in server replies; and the agent card's skill count, irregular name (surrounding/double spaces, invisible characters) and unregistered name. The phrase counter (`n_instruction_markers`) is dropped from this model. Each feature was checked on real captures (rug pull: list changes and unlisted call; card spoofing: extra skill, irregular name; confused deputy: restricted path in replies) and in unit tests on hand-built exchanges.
+
+| Model | Precision | Recall | F1 | AUC | FPR | Seen | V4 |
+|---|---|---|---|---|---|---|---|
+| RF (network + phrase-based protocol) | 0.97 | 0.83 | 0.90 | 0.96 | 3.2% | 87% | 79% |
+| **RF (network + structural)** | **0.98** | **0.93** | **0.96** | **0.99** | **1.9%** | **95%** | **91%** |
+| XGBoost (network + structural) | 0.98 | 0.93 | 0.95 | 0.99 | 1.9% | 96% | 90% |
+| Ablation: RF (network + structural, no policy clues) | 0.92 | 0.82 | 0.87 | 0.95 | 8.1% | 80% | 83% |
+
+**Findings.**
+1. Behavioural features beat phrase features on every headline number and on the unseen variants (V4 91% vs 79%); failed attempts are detected at 92% (successful 95%).
+2. The largest single gain is a *policy* clue: restricted paths in server replies (importance 0.21). It catches tool poisoning (16–53% → 99–100%), because a poisoned description names the secret file, and AT-04's alias variant (47% → 96%). It is wording-independent but needs the site's list of restricted resources.
+3. The ablation without policy clues (restricted paths, lab mail domain, registered agents, secret-folder references) separates the two kinds of clue: F1 0.87, FPR 8.1%, AT-01 back to 21–52% — but purely behavioural features detect AT-03 V4 at 91% and AT-07 V4 at 97%, the variants the phrase model missed. Policy and behaviour are complementary.
+4. Remaining hard case: the two-step injection AT-03 V4 (71% with the full structural model).
+
+**Viva notes**
+- *Is "restricted paths in replies" a shortcut?* No: it is a deployable policy rule (which resources are sensitive), present in benign admin traffic too, and independent of attack wording; the ablation reports performance without it.
+- *Why does provenance matter?* An injected order makes the agent act on a value it read in a tool reply rather than one the user gave — that pattern survives rewording.

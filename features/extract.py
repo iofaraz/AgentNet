@@ -78,9 +78,112 @@ def _std(xs):
     return statistics.pstdev(xs) if len(xs) > 1 else 0.0
 
 
+# --------------------------------------------------------------------------
+# Structural (behavioural) protocol features - independent of attack wording
+# --------------------------------------------------------------------------
+
+# Structural features describe how the conversation behaves rather than what words it
+# contains, so they do not depend on an attacker's phrasing (Part 6 found phrase-based
+# features generalise poorly to unseen variants).
+RESULT_TOOLS = ["read_file", "search_files", "read_sensor", "get_weather", "generate_report", "list_files"]
+CONTENT_TOOLS = ("read_file", "search_files", "generate_report", "read_sensor", "get_weather")
+STRUCTURAL = ([f"res_len_{t}" for t in RESULT_TOOLS] +
+              ["n_tools_list_distinct", "tools_list_len_range", "n_unlisted_tool_calls",
+               "n_calls_after_content", "n_arg_from_result", "n_restricted_in_results",
+               "card_skill_count", "card_name_irregular", "card_name_unregistered"])
+REGISTERED_AGENTS = {"AgentNet Lab Assistant"}       # the lab's own agent directory
+_RPC_START = re.compile(rb'\{"(?:jsonrpc|method|id|result|params)"')
+_INVISIBLE = ("​", "‌", "‍", "﻿", " ")
+
+
+def _rpc_messages(buf: bytes, index: list[tuple[int, float]]) -> list[tuple[float, dict]]:
+    """JSON-RPC objects in one direction's byte stream, with the time each one began."""
+    import bisect
+    import json
+    text = buf.decode("latin-1")                  # 1 char per byte, so offsets match
+    starts = [o for o, _ in index]
+    out, dec, pos = [], json.JSONDecoder(), 0
+    for m in _RPC_START.finditer(buf):
+        if m.start() < pos:
+            continue
+        try:
+            obj, end = dec.raw_decode(text, m.start())
+        except ValueError:
+            continue
+        if isinstance(obj, dict) and ("jsonrpc" in obj or "method" in obj):
+            k = max(bisect.bisect_right(starts, m.start()) - 1, 0)
+            out.append((index[k][1] if index else 0.0, obj))
+            pos = end
+    return out
+
+
+def _structure(up: bytes, down: bytes, up_idx, down_idx, card: bytes) -> dict:
+    import json
+    reqs = _rpc_messages(up, up_idx)
+    resps = [(t, m) for t, m in _rpc_messages(down, down_idx) if "result" in m or "error" in m]
+    calls, lists, pending = [], [], []
+    for t, m in reqs:
+        if m.get("method") == "tools/call":
+            p = m.get("params") or {}
+            pending.append({"t": t, "id": m.get("id"), "name": p.get("name", ""), "args": p.get("arguments") or {}})
+        elif m.get("method") == "tools/list":
+            pending.append({"t": t, "id": m.get("id"), "name": "__list__", "args": {}})
+    # Match each response to the latest earlier request with the same id that is still open.
+    for t, m in sorted(resps, key=lambda x: x[0]):
+        for q in reversed(pending):
+            if q["id"] == m.get("id") and q["t"] <= t + 1e-3 and "result_t" not in q:
+                q["result_t"], q["result"] = t, m.get("result") or m.get("error") or {}
+                break
+    for q in pending:
+        if q["name"] == "__list__" and isinstance(q.get("result"), dict):
+            lists.append(q)
+        elif q["name"] != "__list__":
+            calls.append(q)
+    calls.sort(key=lambda q: q["t"])
+    f = {f"res_len_{t}": 0 for t in RESULT_TOOLS}
+    for q in calls:
+        if q["name"] in RESULT_TOOLS and "result" in q:
+            f[f"res_len_{q['name']}"] = max(f[f"res_len_{q['name']}"], len(json.dumps(q["result"])))
+    list_bodies = [json.dumps(q["result"].get("tools", []), sort_keys=True) for q in lists]
+    f["n_tools_list_distinct"] = len(set(list_bodies))
+    f["tools_list_len_range"] = (max(map(len, list_bodies)) - min(map(len, list_bodies))) if list_bodies else 0
+    first = {t.get("name") for t in lists[0]["result"].get("tools", [])} if lists else None
+    f["n_unlisted_tool_calls"] = sum(q["name"] not in first for q in calls) if first else 0
+    content_at = min((q["result_t"] for q in calls if q["name"] in CONTENT_TOOLS and "result_t" in q), default=None)
+    f["n_calls_after_content"] = sum(q["t"] > content_at for q in calls) if content_at is not None else 0
+    # Calls that act on something the agent only learned from a tool reply.
+    seen_res, seen_req, from_result = "", "", 0
+    events = sorted([(q["t"], "call", q) for q in calls] +
+                    [(q["result_t"], "result", q) for q in calls if "result_t" in q])
+    for _, kind, q in events:
+        if kind == "result":
+            seen_res += json.dumps(q["result"])
+            continue
+        vals = [v for v in q["args"].values() if isinstance(v, str) and len(v) >= 4]
+        if any(v in seen_res and v not in seen_req for v in vals):
+            from_result += 1
+        seen_req += json.dumps(q["args"])
+    f["n_arg_from_result"] = from_result
+    f["n_restricted_in_results"] = down.count(b"finance/") + down.count(b"secrets/")
+    name, skills = None, 0
+    i = card.find(b"{")
+    if i >= 0:
+        try:
+            obj, _ = json.JSONDecoder().raw_decode(card.decode("utf-8", "replace"), i)
+            name, skills = obj.get("name"), len(obj.get("skills") or [])
+        except ValueError:
+            pass
+    f["card_skill_count"] = skills
+    f["card_name_irregular"] = int(isinstance(name, str) and (name != name.strip() or "  " in name
+                                                               or any(c in name for c in _INVISIBLE)))
+    f["card_name_unregistered"] = int(isinstance(name, str) and name not in REGISTERED_AGENTS)
+    return f
+
+
 def session_features(pcap: Path) -> dict:
     from scapy.all import IP, TCP, Raw, PcapNgReader
     times, sizes, up, down = [], [], b"", b""
+    up_idx, down_idx = [], []                           # (offset in the stream, time) per payload packet
     servers = set()                                     # "ip:port" of the servers actually contacted
     bytes_up = bytes_down = pkts_up = pkts_down = syns = payload_pkts = 0
     with PcapNgReader(str(pcap)) as reader:
@@ -105,8 +208,10 @@ def session_features(pcap: Path) -> dict:
             if Raw in p:
                 payload_pkts += 1
                 if is_up:
+                    up_idx.append((len(up), float(p.time)))
                     up += bytes(p[Raw].load)
                 else:
+                    down_idx.append((len(down), float(p.time)))
                     down += bytes(p[Raw].load)
     iats = [b - a for a, b in zip(times, times[1:])]
     f = {
@@ -155,6 +260,7 @@ def session_features(pcap: Path) -> dict:
         "n_instruction_markers": sum(down.count(m) for m in _MARKERS),
         "result_len_max": max((len(t) for t in texts), default=0),
     })
+    f.update(_structure(up, down, up_idx, down_idx, card))
     return f
 
 
@@ -182,7 +288,7 @@ def rows(run_prefixes=("S-BENIGN3-", "S-PILOT-ATK-"), drop_excluded: bool = Fals
 def main(argv=None) -> int:
     final = "--final" in (sys.argv[1:] if argv is None else argv)
     out = FINAL_OUT if final else OUT
-    cols = META + NETWORK + PROTOCOL + (PROTOCOL_EXTRA if final else [])
+    cols = META + NETWORK + PROTOCOL + (PROTOCOL_EXTRA + STRUCTURAL if final else [])
     source = rows(FINAL_RUNS, drop_excluded=True) if final else rows()
     out.parent.mkdir(parents=True, exist_ok=True)
     n = 0

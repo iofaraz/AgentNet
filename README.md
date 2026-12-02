@@ -627,6 +627,30 @@ I trained intrusion detectors on the 4,701 sessions. **Split by run, never by se
 
 ![Detection per attack, seen vs unseen variants](experiments/final/fig_final_detection.png)
 
+**Step 1 — A smarter detector: behaviour instead of keywords** ✅
+
+The keyword detector missed new attacks worded differently. So I replaced the keyword clue with clues about **how a session behaves**, which don't depend on wording:
+- a tool's reply is **unusually long for that tool** (hidden orders make a sensor or search reply bloated);
+- the **tool list changes** during a session, or the AI calls a tool that **wasn't on the original list**;
+- the AI **acts on something it only learned from a tool reply** (an address, a path, a search word);
+- how many actions the AI takes **after reading untrusted content**;
+- **restricted files** showing up in server replies;
+- **agent-card oddities**: an extra skill, an unregistered name, hidden spaces or characters.
+
+| Detector | F1 | False alarms | Unseen V4 caught |
+|---|---|---|---|
+| Network only (before) | 0.77 | 16–20% | 72–75% |
+| Network + keywords (before) | 0.90 | ~3% | 76–79% |
+| **Network + behaviour (new)** | **0.96** | **1.9%** | **90–91%** |
+| Behaviour only, without the lab's policy clues | 0.87 | 8.1% | 83% |
+
+**What changed:**
+- **Better everywhere:** F1 rises from 0.90 to **0.96**, false alarms fall to **1.9%**, and **91% of never-seen attack variants** are now caught (up from 79%).
+- **Tool poisoning, the hardest attack, is now caught 99% of the time** (it was 16–53%). The poisoned description names a secret file, and the new "restricted files in replies" clue notices it. AT‑04's nickname trick went from 47% to 96%.
+- **Failed attacks are caught almost as often as successful ones** (92% vs 95%).
+- **Honest note:** some clues need to know the lab's **policy**: which files are restricted, the lab's email domain, and which agents are registered. A real deployment would have to configure these. Without them, the detector still catches the reworded injections that the keyword version missed (AT‑03 V4: 91%, AT‑07 V4: 97%), but tool poisoning detection drops and false alarms rise to 8%. **The two kinds of clue work best together.**
+- The hardest case left is the **two-step hidden order** (AT‑03 V4), with 71% caught.
+
 **A fuller write-up of all of this — the dataset, the attacks and the detector results, with graphs — is in the project's research paper (`AgentNet-Research-Paper.docx`).**
 
 ---
