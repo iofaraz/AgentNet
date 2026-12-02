@@ -98,11 +98,24 @@ def find_dumpcap() -> Path:
     raise CaptureError("dumpcap not found; install Wireshark and add it to PATH")
 
 
+LIST_TIMEOUT_S = 60
+LIST_TRIES = 3
+
+
 def list_interfaces() -> list[tuple[str, str]]:
-    """Return (interface name, description) pairs that dumpcap can capture on."""
-    proc = subprocess.run(
-        [str(find_dumpcap()), "-D"], capture_output=True, text=True, timeout=30
-    )
+    """Return (interface name, description) pairs that dumpcap can capture on.
+
+    `dumpcap -D` occasionally hangs for a while on Windows (it once took over 30 s
+    and stopped the final recording), so a slow listing is retried, not fatal."""
+    for attempt in range(1, LIST_TRIES + 1):
+        try:
+            proc = subprocess.run(
+                [str(find_dumpcap()), "-D"], capture_output=True, text=True, timeout=LIST_TIMEOUT_S
+            )
+            break
+        except subprocess.TimeoutExpired:
+            if attempt == LIST_TRIES:
+                raise CaptureError(f"dumpcap -D did not answer within {LIST_TIMEOUT_S} s ({LIST_TRIES} tries)") from None
     if proc.returncode != 0:
         raise CaptureError(f"dumpcap -D failed: {proc.stderr.strip()}")
     interfaces = []
@@ -113,10 +126,17 @@ def list_interfaces() -> list[tuple[str, str]]:
     return interfaces
 
 
+_LOOPBACK: str | None = None    # found once per process: interface names do not change during a run
+
+
 def loopback_interface() -> str:
     """Name of the loopback interface (where the software testbed talks)."""
+    global _LOOPBACK
+    if _LOOPBACK is not None:
+        return _LOOPBACK
     for name, description in list_interfaces():
         if name == "lo" or "loopback" in name.lower() or "loopback" in description.lower():
+            _LOOPBACK = name
             return name
     raise CaptureError(
         "no loopback interface found; on Windows install Npcap with "
