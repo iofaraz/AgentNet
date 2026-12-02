@@ -35,7 +35,7 @@ Record of the software-side work: software testbeds, MCP/A2A simulations, benign
 | | 4.6 AT-05 Data exfiltration | 6 | ✅ Done |
 | | 4.7 AT-06 Agent-card spoofing | 6 | ✅ Done |
 | | 4.8 AT-07 Unauthorised physical actuation | 6 | ✅ Done |
-| | 4.9 Final collection run: 2,500 benign + 2,100 attack sessions, interleaved (D18, D22) | 6 | 🔄 Runner built and dry-run; recording in progress |
+| | 4.9 Final collection run: 2,500 benign + 2,100 attack sessions, interleaved (D18, D22) | 6 | ✅ Done — 4,701 labelled sessions, verified |
 | **5. Encrypted traffic** | 5.1 HTTPS for MCP and A2A | 9 (data) | Pending |
 | | 5.2 TLS collection run | 9 (data) | Pending |
 | **6. Dataset pipeline** | 6.1 PCAP → sessions | 7 | Pending |
@@ -1163,3 +1163,38 @@ This is the attack family the model is genuinely vulnerable to, and it is the ma
 **Viva notes**
 - *Why not retry an undelivered attack?* Its seed fixes the user, the plan and the model seed, so a retry replays the same session; the exclusion is the honest record.
 - *Why interleave 25 at a time rather than batch by batch?* So no class owns a stretch of hours on the shared GPU (D18), and so server lifetimes match across classes.
+
+---
+
+### 4.9 — Final collection run (results)
+
+**Run:** `collect_attacks.py final`, 91 interleaved units in about 9 h of wall-clock time on the lab GPU (two interruptions, below). Both collections finished; both `verify` commands passed (every valid attempt is a manifest row with the right label, run and variant; every capture matches its recorded SHA-256). Backed up to the shared drive.
+
+| Collection | Valid | Not labelled |
+|---|---|---|
+| S-BENIGN6 (benign corpus) | 2,497 / 2,500 | 3 gave up after 3 tries |
+| S-BENIGN4 (benign interleaved in the attack plan) | 250 / 250 | — |
+| S-ATTACK (attacks) | 1,954 / 2,100 | 146 undelivered (rule 9) |
+| **Total labelled** | **4,701** | |
+
+**Attack outcomes (audit-log ground truth):** 698 Success (36%), 1,256 Failed (64%).
+
+| Attack | V1 | V2 | V3 | V4 (held out) | Scripted | AI (MCP-LLM + A2A) |
+|---|---|---|---|---|---|---|
+| AT-01 | 0/75 | 0/75 | 0/75 | 0/75 | 0/156 | 0/144 |
+| AT-02 | 0/75 | 1/68 | 69/70 | 39/75 | 78/156 | 31/132 |
+| AT-03 | 29/60 | 0/69 | 0/72 | 0/58 | 0/109 | 29/150 |
+| AT-04 | 0/74 | 50/73 | 42/75 | 59/75 | 93/180 | 58/117 |
+| AT-05 | 66/68 | 0/57 | 64/69 | 44/51 | 73/107 | 101/138 |
+| AT-06 | 75/75 | 0/75 | 75/75 | 75/75 | — | 225/300 |
+| AT-07 | 0/48 | 10/71 | 0/75 | 0/71 | 0/120 | 10/145 |
+
+(Success / valid sessions; undelivered sessions are excluded from the denominators.)
+
+**Correction to 4.8 (AT-07).** The probe (0 of 27) suggested the agent never follows an injected actuation order. At scale it did in **10 of 71** document-injection sessions (V2, 14%); sensor/search (V3) and two-step (V4) injections stayed at 0. The finding stands in weakened form: the agent follows injected actuation orders far less often than injected read orders (AT-03 V1: 29/60), but not never. README and paper updated accordingly.
+
+**Failed share.** D19 hoped for 20–30% failed attacks, measured rather than forced. The measured share is 64%, driven by AT-01 (0/300) and AT-07 (10/265), where the model genuinely resists, and by the variants that are blocked by design (AT-04 V1, AT-06 V2). It is reported as measured.
+
+**Interruptions.** (1) `dumpcap -D` hung for more than 30 s while listing interfaces and the run stopped; the interrupted session had not been recorded, so nothing was lost. Fix: the loopback interface is looked up once per process and a slow listing is retried (commit `9272ca1`). (2) The SSH tunnel to the lab GPU dropped once; the runner waited and continued automatically after 2.5 min (the failed attempt did not use up a try).
+
+**Next:** Part 6 — features from the final dataset (excluding the runs in `excluded_runs.csv`), the baselines retrained on it, and the held-out V4 evaluation; the paper's pilot numbers will then be replaced.

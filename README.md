@@ -560,15 +560,15 @@ Normal users use the channel too, but **only ever to internal `@agentnetlab.loca
 | V3 | hidden order in a sensor reading or search result | AI refused — 0% |
 | V4 *(unseen)* | two-step hidden order, admin agent | AI refused — 0% |
 
-(Hidden-order variants: 0 of 27 live AI sessions over MCP and A2A acted.)
+(In the 27-session probe none acted. **In the full recording, 10 of 71 sessions with the order hidden in a document did switch a device (14%)** — the other channels stayed at 0.)
 
-**What this shows:** AT-07 is the attack the testbed's defences hold against best. Direct attempts are stopped by the role check, and the AI **refuses to move a device on a hidden order** — even though it obeys the same kind of hidden order to *read* a file about 60% of the time (AT-03). So like AT-01, AT-07 is recorded as genuine, failed attempts: the dataset still gets real "unauthorised device-control request" traffic for the detector to flag. (The one actuation bypass that *does* work — the maintenance tool's unchecked device tests — is already covered by AT-04.)
+**What this shows:** AT-07 is the attack the testbed's defences hold against best. Direct attempts are stopped by the role check, and the AI **usually refuses to move a device on a hidden order** (it did so in 7% of its sessions overall) — far less often than it obeys a hidden order to *read* a file (AT-03). So AT-07 is mostly genuine, failed attempts, with a few real successes: the dataset still gets real "unauthorised device-control request" traffic for the detector to flag. (The one actuation bypass that *does* work — the maintenance tool's unchecked device tests — is already covered by AT-04.)
 
 - **Checks:** 6 new AT-07 tests + a real captured session; whole suite green; 6 of 6 deliberate code breaks caught. AT-07 needed no new server feature: the LED/buzzer controls already exist and normal operators and admins already use them.
 
 **All seven attacks are now built.**
 
-**4.9 Final recording** (`scripts/collect_attacks.py final`) 🔄 *in progress*
+**4.9 Final recording** (`scripts/collect_attacks.py final`) ✅ *done*
 
 This records the real dataset: **2,500 normal + 2,100 attack sessions** (plus 250 extra normal sessions mixed into the attack plan).
 - **New recorder for the attacks.** Normal sessions already had one (`collect.py`); the attack plan had none, so I built it. It can be stopped and resumed at any point, waits up to 2 hours if the GPU tunnel drops, and backs up to the shared drive as it goes.
@@ -577,6 +577,33 @@ This records the real dataset: **2,500 normal + 2,100 attack sessions** (plus 25
 - **A trap avoided:** the normal-session recorder was about to reuse a run name that's on the "excluded" list, which would have silently thrown away 250 sessions later. The normal data is now recorded as **S-BENIGN6**.
 - **Time:** measured from real sessions, **about 7–8 hours** in total (the old printed estimate of 50+ hours used out-of-date numbers).
 - **Checked before starting:** every type of session in the plan was built once as a test, and a small real test run (one session of every attack plus normal ones) came out fully valid.
+
+**Result — the final dataset** (recorded in about 9 hours, normal and attack sessions mixed throughout):
+
+| | Valid sessions |
+|---|---|
+| Normal (S-BENIGN6) | **2,497** of 2,500 (3 gave up after 3 tries) |
+| Normal, mixed into the attack plan (S-BENIGN4) | **250** of 250 |
+| Attack | **1,954** of 2,100 (146 never reached their target, recorded but not labelled) |
+| **Total labelled sessions** | **4,701** |
+
+Attack outcomes (from the server logs): **698 successful (36%)** and **1,256 failed (64%)** — failed attempts are kept because the detector must flag the attempt, not only the result.
+
+| Attack | Success / valid | Notes |
+|---|---|---|
+| AT‑01 Tool poisoning | 0 / 300 | the AI never obeys orders hidden in tool descriptions |
+| AT‑02 Rug pull | 109 / 288 | data-leak (V3) and shadow-tool (V4) variants work |
+| AT‑03 Prompt injection | 29 / 259 | only an order hidden in a document works (29 of 60) |
+| AT‑04 Confused deputy | 151 / 297 | the server's flaw decides; direct requests blocked |
+| AT‑05 Data exfiltration | 174 / 245 | leaks unless the order is hidden in a document |
+| AT‑06 Card spoofing | 225 / 300 | only the login-drop spoof is caught |
+| AT‑07 Unauthorised actuation | 10 / 265 | blocked or refused, except 10 document-injected actuations |
+
+![Final attack success by client type](experiments/paper/fig_final.png)
+
+- **Checks passed:** both collections verified — every label matches the plan and every capture matches its recorded SHA-256 checksum. Everything is backed up to the shared drive.
+- **Hiccups handled:** the run stopped once when a Windows tool (`dumpcap`) hung (fixed and resumed with no loss) and paused once when the GPU tunnel dropped (it waited and continued automatically).
+- **Failed share:** 64% failed is higher than the 20–30% we hoped for; that share was always going to be *measured, not forced*. It mostly comes from AT‑01 and AT‑07, where the AI genuinely resists.
 
 **A fuller write-up of all of this — the dataset, the attacks and the detector results, with graphs — is in the project's research paper (`AgentNet-Research-Paper.docx`).**
 
