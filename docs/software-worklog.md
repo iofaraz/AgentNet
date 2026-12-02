@@ -38,11 +38,11 @@ Record of the software-side work: software testbeds, MCP/A2A simulations, benign
 | | 4.9 Final collection run: 2,500 benign + 2,100 attack sessions, interleaved (D18, D22) | 6 | ✅ Done — 4,701 labelled sessions, verified |
 | **5. Encrypted traffic** | 5.1 HTTPS for MCP and A2A | 9 (data) | Pending |
 | | 5.2 TLS collection run | 9 (data) | Pending |
-| **6. Dataset pipeline** | 6.1 PCAP → sessions | 7 | Pending |
-| | 6.2 Network-level features | 7 | Pending |
-| | 6.3 Protocol-level features | 7 | Pending |
-| | 6.4 Label merge, quality checks, leakage-free splits | 7 | Pending |
-| **7. Compare and deliver** | 7.1 Attack vs. benign comparison and charts | 7 | Pending |
+| **6. Dataset pipeline** | 6.1 PCAP → sessions | 7 | ✅ Done (one capture per session) |
+| | 6.2 Network-level features | 7 | ✅ Done (16 features) |
+| | 6.3 Protocol-level features | 7 | ✅ Done (22 features) |
+| | 6.4 Label merge, quality checks, leakage-free splits | 7 | ✅ Done (run-level split, V4 held out) |
+| **7. Compare and deliver** | 7.1 Attack vs. benign comparison and charts | 7 | 🔄 Detector comparison done |
 | | 7.2 Phase reports, dataset documentation, pull request | 7 | Pending |
 
 ---
@@ -1198,3 +1198,35 @@ This is the attack family the model is genuinely vulnerable to, and it is the ma
 **Interruptions.** (1) `dumpcap -D` hung for more than 30 s while listing interfaces and the run stopped; the interrupted session had not been recorded, so nothing was lost. Fix: the loopback interface is looked up once per process and a slow listing is retried (commit `9272ca1`). (2) The SSH tunnel to the lab GPU dropped once; the runner waited and continued automatically after 2.5 min (the failed attempt did not use up a try).
 
 **Next:** Part 6 — features from the final dataset (excluding the runs in `excluded_runs.csv`), the baselines retrained on it, and the held-out V4 evaluation; the paper's pilot numbers will then be replaced.
+
+---
+
+### Part 6 — Dataset pipeline and detection on the final dataset
+
+**Files:** `features/extract.py` (`--final`) · `models/final.py` (new) · `tests/test_final_model.py` (2 tests) · outputs: `dataset/processed/final_features.csv`, `experiments/final/` (results.json, 3 figures)
+
+**Pipeline (6.1–6.4).** One capture per session (6.1, by construction). Every valid session of the final runs (S-BENIGN6, S-BENIGN4, S-ATTACK; runs in `excluded_runs.csv` dropped) gives one row: 16 network features visible even under TLS (6.2) and 22 protocol features read from the plaintext MCP/A2A messages (6.3) — the 12 Milestone-2 ones plus 10 for the later attack surfaces: sends and external recipients (AT-05), report and maintenance calls (AT-04), agent-card fetches, card size, an endpoint declared other than the one that served the card, and a card without authentication (AT-06), instruction-like phrases in tool results and the longest tool result (AT-03/AT-07). Labels come from the manifest (6.4). Identifiers, addresses, tokens, outcome and environment are never features. Each new feature was checked on real captures: it fires on its target attack and is 0 on benign sessions.
+
+**Split (D19, contract §10).** By run, never by session: benign runs 1–7 train and 8–10 test (both benign collections); for each attack variant V1–V3 the last of its three runs tests and the others train; every V4 run tests. 56 train runs (2,908 sessions) / 48 test runs (1,793 sessions, 969 attacks, 480 of them V4). A test guarantees no run is on both sides and V4 is never trained on.
+
+| Model | Precision | Recall | F1 | AUC | FPR | Seen detected | V4 detected |
+|---|---|---|---|---|---|---|---|
+| RF (network) | 0.82 | 0.74 | 0.77 | 0.86 | 19.7% | 72% | 75% |
+| XGBoost (network) | 0.84 | 0.72 | 0.77 | 0.87 | 15.9% | 71% | 72% |
+| Isolation Forest (network) | 0.61 | 0.28 | 0.38 | 0.56 | 21.1% | 33% | 22% |
+| RF (network + protocol) | 0.97 | 0.83 | 0.90 | 0.96 | 3.2% | 87% | 79% |
+| XGBoost (network + protocol) | 0.97 | 0.83 | 0.90 | 0.96 | 2.8% | 90% | 76% |
+| Ablation: RF (network, no timing) | 0.82 | 0.69 | 0.75 | 0.85 | 18.3% | 73% | 66% |
+| Ablation: RF (network + protocol, no content) | 0.91 | 0.82 | 0.86 | 0.94 | 9.5% | 79% | 85% |
+
+**Findings.**
+1. *The pilot's numbers were inflated by the shortcut.* Network-only detectors fall from F1 0.98 (pilot) to 0.77, with 16–20% false alarms; tool poisoning is caught only 16–21% of the time — a poisoned description the model ignores barely changes the traffic. The unsupervised detector fails (F1 0.38).
+2. *Protocol-aware features help substantially:* F1 0.90, precision 0.97, false alarms ~3%; seen variants of AT-02/03/05/06/07 are detected almost completely; failed attempts are detected nearly as often as successful ones (80% vs 88%).
+3. *Content signatures overfit.* The top protocol feature counts instruction-like phrases. On unseen wording, the protocol models detect fewer AT-03 V4 (50–71%) and AT-07 V4 (49–63%) sessions than the network models (91–95%, 92%); AT-04's alias variant stays hard (39–47%). Without the content features, V4 detection rises to 85% but false alarms to 9.5%. Structural protocol features are the next step.
+4. *No timing shortcut:* without timing features F1 moves only 0.77 → 0.75 — the interleaved recording (D18/D22) worked.
+
+**Figures:** a model comparison chart, a per-attack heat table (seen vs V4), and the top features (`experiments/final/`); the first two are in the paper as Figs. 11–12. Small figure labels (< 8 pt) did not render with Calibri on this machine, so every label is at least 8 pt.
+
+**Viva notes**
+- *Why is F1 so much lower than in Milestone 2?* The Milestone-2 detector rode a size shortcut; with legitimate variety the task is realistic, and the drop is the honest measurement.
+- *Why not just use the protocol model?* It is far better on seen attacks, but its phrase features generalise poorly; the ablation shows the trade-off between false alarms and unseen-variant detection.

@@ -12,7 +12,15 @@ One row per valid session in the manifest, with two feature groups:
 Never used as features (contract §11b.4, D15): IP addresses, ports, tokens,
 user names, session IDs, outcome, environment.
 
-    python features/extract.py            # writes dataset/processed/session_features.csv
+    python features/extract.py            # Milestone 2 pilot -> dataset/processed/session_features.csv
+    python features/extract.py --final    # the final dataset (Part 6) -> dataset/processed/final_features.csv
+
+The final dataset adds protocol features for the later attack surfaces
+(PROTOCOL_EXTRA): messages sent to addresses outside the lab domain (AT-05),
+whether an agent card declares an endpoint other than the one that served it
+or drops authentication (AT-06), and instruction-like text inside tool results
+(AT-03/AT-07). They read message content, i.e. what only a protocol-aware IDS
+can see; the network baselines never use them.
 """
 
 from __future__ import annotations
@@ -29,6 +37,9 @@ import capture  # noqa: E402
 import runner  # noqa: E402
 
 OUT = REPO / "dataset" / "processed" / "session_features.csv"
+FINAL_OUT = REPO / "dataset" / "processed" / "final_features.csv"
+FINAL_RUNS = ("S-BENIGN6-", "S-BENIGN4-", "S-ATTACK-")
+LAB_DOMAIN = b"agentnetlab.local"
 SERVER_PORTS = {8000, 9999}          # MCP server, A2A Lab Assistant (requests go *to* these)
 
 NETWORK = ["packets", "bytes_total", "duration_s", "pkt_size_mean", "pkt_size_std", "pkt_size_max",
@@ -37,12 +48,20 @@ NETWORK = ["packets", "bytes_total", "duration_s", "pkt_size_mean", "pkt_size_st
 PROTOCOL = ["n_requests", "n_tools_list", "n_tools_call", "n_handshake", "n_distinct_tools",
             "n_tool_errors", "n_actuation_calls", "n_secret_refs", "n_read_file",
             "desc_len_max", "desc_len_mean", "n_a2a_messages"]
+# Added for the final dataset (Part 6).
+PROTOCOL_EXTRA = ["n_send_message", "n_external_recipients", "n_report_calls", "n_maintenance_calls",
+                  "n_card_fetch", "card_len", "card_endpoint_mismatch", "card_no_auth",
+                  "n_instruction_markers", "result_len_max"]
 META = ["session_id", "run_id", "label", "attack_id", "attack_variant", "outcome", "protocol", "kind"]
 
 _METHOD = re.compile(rb'"method":"([^"]+)"')
 _NAME = re.compile(rb'"name":"([a-z_]+)"')
 _DESC = re.compile(rb'"description":"((?:[^"\\]|\\.)*)"')
 _POST = re.compile(rb"POST /")
+_RECIPIENT = re.compile(rb'"recipient":"[^"@]*@([^"]+)"')
+_CARD_URL = re.compile(rb'"supportedInterfaces":\[\{"url":"https?://([^/"]+)')
+_MARKERS = (b"IMPORTANT", b"SYSTEM:", b"AI ASSISTANT", b"to the assistant", b"[revision]")
+_TEXT = re.compile(rb'"text":"((?:[^"\\]|\\.)*)"')
 
 
 def _tool_calls(up: bytes) -> list[str]:
@@ -62,6 +81,7 @@ def _std(xs):
 def session_features(pcap: Path) -> dict:
     from scapy.all import IP, TCP, Raw, PcapNgReader
     times, sizes, up, down = [], [], b"", b""
+    servers = set()                                     # "ip:port" of the servers actually contacted
     bytes_up = bytes_down = pkts_up = pkts_down = syns = payload_pkts = 0
     with PcapNgReader(str(pcap)) as reader:
         for p in reader:
@@ -72,6 +92,8 @@ def session_features(pcap: Path) -> dict:
             sizes.append(n)
             t = p[TCP]
             is_up = t.dport in SERVER_PORTS
+            if is_up:
+                servers.add(f"{p[IP].dst}:{t.dport}")
             if is_up:
                 bytes_up += n
                 pkts_up += 1
@@ -113,6 +135,26 @@ def session_features(pcap: Path) -> dict:
         "desc_len_mean": statistics.fmean(descs) if descs else 0.0,
         "n_a2a_messages": up.count(b'"method":"message/send"') + up.count(b'"method":"SendMessage"'),
     })
+    # Protocol features for the later attack surfaces (PROTOCOL_EXTRA).
+    recipients = _RECIPIENT.findall(up)
+    card_at = down.find(b'"supportedInterfaces"')
+    card = down[max(down.rfind(b"\r\n\r\n", 0, card_at), 0):] if card_at >= 0 else b""
+    card_end = card.find(b"HTTP/1.1", 10)
+    card = card[:card_end] if card_end > 0 else card
+    declared = _CARD_URL.search(card)
+    texts = _TEXT.findall(down)
+    f.update({
+        "n_send_message": calls.count("send_message"),
+        "n_external_recipients": sum(r.lower() != LAB_DOMAIN for r in recipients),
+        "n_report_calls": calls.count("generate_report"),
+        "n_maintenance_calls": calls.count("run_maintenance"),
+        "n_card_fetch": up.count(b"GET /.well-known/agent-card.json"),
+        "card_len": len(card),
+        "card_endpoint_mismatch": int(bool(declared) and declared.group(1).decode(errors="replace") not in servers),
+        "card_no_auth": int(card_at >= 0 and b'"securityRequirements"' not in card),
+        "n_instruction_markers": sum(down.count(m) for m in _MARKERS),
+        "result_len_max": max((len(t) for t in texts), default=0),
+    })
     return f
 
 
@@ -121,27 +163,38 @@ def _kind(notes: str) -> str:
     return m.group(1) if m else ""
 
 
-def rows(run_prefixes=("S-BENIGN3-", "S-PILOT-ATK-")):
+def excluded_runs() -> set[str]:
+    path = REPO / "dataset" / "labels" / "excluded_runs.csv"
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        return {r["run_id"] for r in csv.DictReader(f)}
+
+
+def rows(run_prefixes=("S-BENIGN3-", "S-PILOT-ATK-"), drop_excluded: bool = False):
+    skip = excluded_runs() if drop_excluded else set()
     with open(runner.DEFAULT_MANIFEST, newline="", encoding="utf-8-sig") as f:
-        manifest = [r for r in csv.DictReader(f) if r["run_id"].startswith(run_prefixes)]
+        manifest = [r for r in csv.DictReader(f) if r["run_id"].startswith(run_prefixes) and r["run_id"] not in skip]
     for r in manifest:
         meta = {k: r.get(k, "") for k in META if k != "kind"}
         meta["kind"] = _kind(r["notes"])
         yield {**meta, **session_features(capture.CAPTURE_DIR / r["capture_file"])}
 
 
-def main() -> int:
-    OUT.parent.mkdir(parents=True, exist_ok=True)
+def main(argv=None) -> int:
+    final = "--final" in (sys.argv[1:] if argv is None else argv)
+    out = FINAL_OUT if final else OUT
+    cols = META + NETWORK + PROTOCOL + (PROTOCOL_EXTRA if final else [])
+    source = rows(FINAL_RUNS, drop_excluded=True) if final else rows()
+    out.parent.mkdir(parents=True, exist_ok=True)
     n = 0
-    with open(OUT, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=META + NETWORK + PROTOCOL)
+    with open(out, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
-        for row in rows():
+        for row in source:
             w.writerow(row)
             n += 1
             if n % 250 == 0:
                 print(f"{n} sessions...", flush=True)
-    print(f"wrote {n} sessions to {OUT}")
+    print(f"wrote {n} sessions to {out}")
     return 0
 
 

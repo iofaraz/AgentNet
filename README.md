@@ -605,6 +605,28 @@ Attack outcomes (from the server logs): **698 successful (36%)** and **1,256 fai
 - **Hiccups handled:** the run stopped once when a Windows tool (`dumpcap`) hung (fixed and resumed with no loss) and paused once when the GPU tunnel dropped (it waited and continued automatically).
 - **Failed share:** 64% failed is higher than the 20–30% we hoped for; that share was always going to be *measured, not forced*. It mostly comes from AT‑01 and AT‑07, where the AI genuinely resists.
 
+**Part 6 — Detecting the attacks on the final dataset** (`features/extract.py --final`, `models/final.py`) ✅
+
+I trained intrusion detectors on the 4,701 sessions. **Split by run, never by session:** 56 runs to learn from, and 48 different runs to test on. **All V4 runs are only in the test set**, so they measure how well a detector spots an attack variant it has *never seen*.
+
+| Detector | What it looks at | F1 | False alarms on normal traffic | Unseen V4 caught |
+|---|---|---|---|---|
+| Random Forest | network only (what's visible even if encrypted) | 0.77 | 19.7% | 75% |
+| XGBoost | network only | 0.77 | 15.9% | 72% |
+| Isolation Forest (no labels) | network only | 0.38 | 21.1% | 22% |
+| **Random Forest** | **network + protocol messages** | **0.90** | **3.2%** | 79% |
+| **XGBoost** | **network + protocol messages** | **0.90** | **2.8%** | 76% |
+
+![Detector results](experiments/final/fig_final_models.png)
+
+**What this shows:**
+- **Network statistics alone are not enough.** Once the old shortcut was removed, network-only detectors drop from the pilot's F1 0.98 to **0.77**, and they wrongly flag about 1 in 6 normal sessions. Tool poisoning is almost invisible to them (16% caught), because a poisoned description the AI ignores barely changes the traffic.
+- **Reading the protocol messages helps a lot:** F1 **0.90**, and false alarms fall to **about 3%**. Failed attacks are caught nearly as often as successful ones (80% vs 88%).
+- **But "keyword" features don't carry over to new attacks.** The protocol detector leans on spotting instruction-like phrases (e.g. "IMPORTANT NOTE…") in tool results. On the unseen variants, which use different wording, it does *worse* than the network-only models for AT‑03 and AT‑07 (50–71% caught). Removing those keyword features catches **more** unseen attacks (85%), at the cost of more false alarms (9.5%). The lesson: a detector that generalises needs features about *structure and behaviour*, not specific phrases.
+- **Timing isn't a hidden shortcut:** removing the timing features changes little (F1 0.77 → 0.75), so mixing normal and attack sessions in time during the recording worked.
+
+![Detection per attack, seen vs unseen variants](experiments/final/fig_final_detection.png)
+
 **A fuller write-up of all of this — the dataset, the attacks and the detector results, with graphs — is in the project's research paper (`AgentNet-Research-Paper.docx`).**
 
 ---
