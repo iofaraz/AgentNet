@@ -53,6 +53,14 @@ PROTOCOL_EXTRA = ["n_send_message", "n_external_recipients", "n_report_calls", "
                   "n_card_fetch", "card_len", "card_endpoint_mismatch", "card_no_auth",
                   "n_instruction_markers", "result_len_max"]
 META = ["session_id", "run_id", "label", "attack_id", "attack_variant", "outcome", "protocol", "kind"]
+# Completing the contract (section 7/8) for the released dataset. Kept in their own groups so the
+# detectors' published feature sets (NETWORK, PROTOCOL, PROTOCOL_EXTRA, STRUCTURAL) are unchanged.
+NETWORK_EXTRA = ["pkt_size_min", "pkts_per_s", "bytes_per_s", "n_syn", "n_fin", "n_rst", "n_psh"]
+PROTOCOL_CONTRACT = ["req_size_mean", "resp_size_mean", "n_http_2xx", "n_http_4xx", "n_http_5xx"]
+TEXT = ["method_sequence"]            # JSON-RPC methods in order ("tools/call:read_file" etc.); not numeric
+META_FINAL = ["session_id", "run_id", "capture_file", "label", "class_label", "attack_id", "attack_variant",
+              "outcome", "protocol", "transport", "environment", "kind"]
+_STATUS = re.compile(rb"HTTP/1\.[01] (\d)\d\d ")
 
 _METHOD = re.compile(rb'"method":"([^"]+)"')
 _NAME = re.compile(rb'"name":"([a-z_]+)"')
@@ -177,6 +185,13 @@ def _structure(up: bytes, down: bytes, up_idx, down_idx, card: bytes) -> dict:
     f["card_name_irregular"] = int(isinstance(name, str) and (name != name.strip() or "  " in name
                                                                or any(c in name for c in _INVISIBLE)))
     f["card_name_unregistered"] = int(isinstance(name, str) and name not in REGISTERED_AGENTS)
+    seq = []
+    for _, m in sorted(reqs, key=lambda x: x[0]):
+        method = m.get("method")
+        if method:
+            name_ = (m.get("params") or {}).get("name") if method == "tools/call" else None
+            seq.append(f"{method}:{name_}" if name_ else method)
+    f["method_sequence"] = "|".join(seq)
     return f
 
 
@@ -186,6 +201,7 @@ def session_features(pcap: Path) -> dict:
     up_idx, down_idx = [], []                           # (offset in the stream, time) per payload packet
     servers = set()                                     # "ip:port" of the servers actually contacted
     bytes_up = bytes_down = pkts_up = pkts_down = syns = payload_pkts = 0
+    fins = rsts = pshs = 0
     with PcapNgReader(str(pcap)) as reader:
         for p in reader:
             if IP not in p or TCP not in p:
@@ -205,6 +221,9 @@ def session_features(pcap: Path) -> dict:
                 pkts_down += 1
             if t.flags & 0x02 and not t.flags & 0x10:      # SYN without ACK = new connection
                 syns += 1
+            fins += bool(t.flags & 0x01)
+            rsts += bool(t.flags & 0x04)
+            pshs += bool(t.flags & 0x08)
             if Raw in p:
                 payload_pkts += 1
                 if is_up:
@@ -223,6 +242,18 @@ def session_features(pcap: Path) -> dict:
         "connections": syns, "iat_mean": statistics.fmean(iats) if iats else 0.0, "iat_std": _std(iats),
         "iat_max": max(iats, default=0.0), "payload_pkts": payload_pkts,
     }
+    dur = f["duration_s"]
+    statuses = _STATUS.findall(down)
+    n_req = len(_POST.findall(up)) + up.count(b"GET /")
+    f.update({                                            # contract section 7 (NETWORK_EXTRA, PROTOCOL_CONTRACT)
+        "pkt_size_min": min(sizes, default=0),
+        "pkts_per_s": len(sizes) / dur if dur > 0 else 0.0,
+        "bytes_per_s": sum(sizes) / dur if dur > 0 else 0.0,
+        "n_syn": syns, "n_fin": fins, "n_rst": rsts, "n_psh": pshs,
+        "req_size_mean": len(up) / n_req if n_req else 0.0,
+        "resp_size_mean": len(down) / len(statuses) if statuses else 0.0,
+        "n_http_2xx": statuses.count(b"2"), "n_http_4xx": statuses.count(b"4"), "n_http_5xx": statuses.count(b"5"),
+    })
     methods = [m.decode(errors="replace") for m in _METHOD.findall(up)]
     calls = _tool_calls(up)
     descs = [len(d) for d in _DESC.findall(down)]
@@ -280,15 +311,17 @@ def rows(run_prefixes=("S-BENIGN3-", "S-PILOT-ATK-"), drop_excluded: bool = Fals
     with open(runner.DEFAULT_MANIFEST, newline="", encoding="utf-8-sig") as f:
         manifest = [r for r in csv.DictReader(f) if r["run_id"].startswith(run_prefixes) and r["run_id"] not in skip]
     for r in manifest:
-        meta = {k: r.get(k, "") for k in META if k != "kind"}
+        meta = {k: r.get(k, "") for k in META_FINAL if k not in ("kind", "class_label")}
         meta["kind"] = _kind(r["notes"])
+        meta["class_label"] = 1 if r["label"] == "Attack" else 0
         yield {**meta, **session_features(capture.CAPTURE_DIR / r["capture_file"])}
 
 
 def main(argv=None) -> int:
     final = "--final" in (sys.argv[1:] if argv is None else argv)
     out = FINAL_OUT if final else OUT
-    cols = META + NETWORK + PROTOCOL + (PROTOCOL_EXTRA + STRUCTURAL if final else [])
+    cols = (META_FINAL + NETWORK + NETWORK_EXTRA + PROTOCOL + PROTOCOL_EXTRA + PROTOCOL_CONTRACT + STRUCTURAL + TEXT
+            if final else META + NETWORK + PROTOCOL)
     source = rows(FINAL_RUNS, drop_excluded=True) if final else rows()
     out.parent.mkdir(parents=True, exist_ok=True)
     n = 0

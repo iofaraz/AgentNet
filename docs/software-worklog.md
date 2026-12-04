@@ -26,7 +26,7 @@ Record of the software-side work: software testbeds, MCP/A2A simulations, benign
 | | 2.3 LLM-driven A2A agents | 5 | ✅ Done |
 | | 2.4 Separate hosts so attacker traffic has its own address | 5 | ✅ Done |
 | **3. Benign traffic** | 3.1 Catalogue of benign scenarios with variability | 5 | ✅ Done |
-| | 3.2 Collection run, validation and backup | 5 | ⚠️ Redo planned — S-BENIGN3 (2,500 valid) excluded because every session saw identical servers (D21); the final benign data is recorded together with the attacks in 4.9 (D22) |
+| | 3.2 Collection run, validation and backup | 5 | ✅ Done in 4.9 — S-BENIGN6 (2,497 valid) recorded with the attacks; S-BENIGN3 excluded (identical servers, D21) |
 | **4. Attacks** | 4.1 Attack framework (variants, success checks, failed attempts) | 6 | ✅ Done |
 | | 4.2 AT-01 Tool poisoning | 6 | ✅ Done |
 | | 4.3 AT-02 Rug pull | 6 | ✅ Done |
@@ -43,7 +43,7 @@ Record of the software-side work: software testbeds, MCP/A2A simulations, benign
 | | 6.3 Protocol-level features | 7 | ✅ Done (22 features) |
 | | 6.4 Label merge, quality checks, leakage-free splits | 7 | ✅ Done (run-level split, V4 held out) |
 | **7. Compare and deliver** | 7.1 Attack vs. benign comparison and charts | 7 | ✅ Done — detector comparison incl. behavioural features |
-| | 7.2 Phase reports, dataset documentation, pull request | 7 | Pending |
+| | 7.2 Phase reports, dataset documentation, pull request | 7 | 🔄 Reports, guide and release done; packaging and pull request pending |
 
 ---
 
@@ -1257,3 +1257,21 @@ This is the attack family the model is genuinely vulnerable to, and it is the ma
 **Viva notes**
 - *Is "restricted paths in replies" a shortcut?* No: it is a deployable policy rule (which resources are sensitive), present in benign admin traffic too, and independent of attack wording; the ablation reports performance without it.
 - *Why does provenance matter?* An injected order makes the agent act on a value it read in a tool reply rather than one the user gave — that pattern survives rewording.
+
+---
+
+### 7.2 — Dataset hand-over: release, validation, guide, phase reports
+
+**Files:** `features/release.py` (new) · `features/extract.py` (contract columns) · `docs/dataset-guide.md` (new) · `docs/phase-reports/phase-5-report.md`, `phase-6-report.md`, `phase-7-report.md` (new) · output: `dataset/processed/release/agentnet-software-v1/`
+
+**Contract gaps closed.** Checking the output against the contract and the roadmap found missing items: contract §7 asks for min packet size, packets and bytes per second, TCP flags, HTTP status codes, request/response sizes and the JSON-RPC method sequence; §8 asks for the target label (0/1), transport and environment in every row. All are now extracted (`NETWORK_EXTRA`, `PROTOCOL_CONTRACT`, `TEXT`, `META_FINAL`). They are kept out of the published detectors' feature sets, whose results are byte-for-byte unchanged after re-extraction. Sensitivity check: adding them changes network-only F1 0.774 → 0.775 and the structural model 0.957 → 0.963 (V4 91% → 94%).
+
+**Release** (`python features/release.py`): `sessions.csv` (4,701 rows: 14 metadata columns, 65 numeric features, `method_sequence`), `splits.csv` (by run, V4 held out), `feature_dictionary.csv` (group, type, TLS visibility, model-input flag, description for every column), `captures.csv` (file, SHA-256, packets), `validation_report.md`, `SHA256SUMS.txt`.
+
+**Validation (contract §9–10): 15 of 15 checks pass** — unique IDs; every valid capture of the final runs has exactly one row; every capture present and unchanged (all 4,701 re-hashed); labels, attack IDs, variants, outcomes and `class_label` consistent; timestamps present and ordered; every session has packets; features finite and non-negative; 0 missing numeric values; 0 duplicate or label-conflicting feature vectors; benign and attack both present; 1,256 failed attacks retained; excluded runs absent; no identifiers among model features; split by run; V4 only in the test set. `method_sequence` is empty in 150 sessions — exactly AT-06 V1 and V2, whose only testbed traffic is the agent-card fetch (V1's request goes to the spoofed, unreachable address; V2's requester refuses to send).
+
+**Guide** (`docs/dataset-guide.md`): what the dataset is, files, labels, the seven attacks with their variants (checked against the code), how the data was made and why it resists shortcuts, feature groups, splits, a quick-start (run as written: accuracy 0.96 on the held-out runs), limitations and the reproduction commands.
+
+**Phase reports 5–7** (software parts, in the format of reports 1–3); hardware parts are the hardware side's.
+
+**Still open:** where to publish the captures and the release files (both are git-ignored), and the pull request into `main` — both need the user's decision.
