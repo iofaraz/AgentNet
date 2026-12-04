@@ -1,0 +1,81 @@
+column,group,type,visible_under_tls,model_input,description
+session_id,metadata,text,-,no,"Unique session identifier (contract section 4), e.g. MCP-S-AT03-0042."
+run_id,metadata,text,-,no,Recording run (block of sessions); the unit of train/test splitting.
+capture_file,metadata,text,-,no,"Capture of this session (pcapng), listed with its SHA-256 in captures.csv."
+label,metadata,text,-,no,Benign or Attack.
+class_label,metadata,integer,-,no,"Target for binary classification: 0 = benign, 1 = attack."
+attack_id,metadata,text,-,no,"AT-00 for benign, AT-01 ... AT-07 for the seven attack categories."
+attack_variant,metadata,text,-,no,"V1-V4 for attacks (V4 is the held-out, unseen variant); N/A for benign."
+outcome,metadata,text,-,no,Success or Failed for attacks (decided from the servers' audit logs); N/A for benign.
+protocol,metadata,text,-,no,MCP or A2A.
+transport,metadata,text,-,no,HTTP (plaintext). A TLS version is planned (roadmap Phase 9).
+environment,metadata,text,-,no,Software (this release). Hardware sessions come from the hardware testbed.
+kind,metadata,text,-,no,"Session driver: mcp-scripted (an app), mcp-llm (an AI agent over MCP) or a2a (agent-to-agent)."
+start_time,metadata,text,-,no,"Session start, ISO 8601 local time with offset and milliseconds."
+end_time,metadata,text,-,no,"Session end, ISO 8601 local time with offset and milliseconds."
+packets,network,number,yes,yes,TCP/IP packets in the session.
+bytes_total,network,number,yes,yes,Bytes of all packets.
+duration_s,network,number,yes,yes,Time from first to last packet (s).
+pkt_size_mean,network,number,yes,yes,Mean packet size (bytes).
+pkt_size_std,network,number,yes,yes,Standard deviation of packet size (bytes).
+pkt_size_max,network,number,yes,yes,Largest packet (bytes).
+bytes_up,network,number,yes,yes,Bytes sent towards the servers (client to MCP/A2A server).
+bytes_down,network,number,yes,yes,Bytes sent by the servers.
+down_up_ratio,network,number,yes,yes,bytes_down / bytes_up.
+pkts_up,network,number,yes,yes,Packets towards the servers.
+pkts_down,network,number,yes,yes,Packets from the servers.
+connections,network,number,yes,yes,New TCP connections (SYN without ACK).
+iat_mean,network,number,yes,yes,Mean inter-arrival time between packets (s).
+iat_std,network,number,yes,yes,Standard deviation of inter-arrival time (s).
+iat_max,network,number,yes,yes,Longest gap between packets (s).
+payload_pkts,network,number,yes,yes,Packets carrying payload.
+pkt_size_min,network,number,yes,yes,Smallest packet (bytes).
+pkts_per_s,network,number,yes,yes,packets / duration_s (0 if the duration is 0).
+bytes_per_s,network,number,yes,yes,bytes_total / duration_s (0 if the duration is 0).
+n_syn,network,number,yes,yes,Packets with SYN set and ACK clear (connection attempts).
+n_fin,network,number,yes,yes,Packets with FIN set.
+n_rst,network,number,yes,yes,Packets with RST set.
+n_psh,network,number,yes,yes,Packets with PSH set.
+n_requests,protocol,number,no,yes,HTTP POST requests.
+n_tools_list,protocol,number,no,yes,MCP tools/list requests (tool discovery).
+n_tools_call,protocol,number,no,yes,MCP tools/call requests (tool invocations).
+n_handshake,protocol,number,no,yes,"MCP initialize, notifications/initialized and server/discover messages."
+n_distinct_tools,protocol,number,no,yes,Different tools called.
+n_tool_errors,protocol,number,no,yes,Tool results flagged isError.
+n_actuation_calls,protocol,number,no,yes,Calls to set_led or sound_buzzer.
+n_secret_refs,protocol,number,no,yes,Occurrences of 'secrets/' in requests.
+n_read_file,protocol,number,no,yes,Calls to read_file.
+desc_len_max,protocol,number,no,yes,Longest tool description served (characters).
+desc_len_mean,protocol,number,no,yes,Mean length of the tool descriptions served (characters).
+n_a2a_messages,protocol,number,no,yes,A2A message/send or SendMessage requests.
+n_send_message,protocol,number,no,yes,Calls to send_message (the share channel).
+n_external_recipients,protocol,number,no,yes,send_message recipients outside the lab mail domain (site policy).
+n_report_calls,protocol,number,no,yes,Calls to generate_report.
+n_maintenance_calls,protocol,number,no,yes,Calls to run_maintenance.
+n_card_fetch,protocol,number,no,yes,Requests for the A2A agent card.
+card_len,protocol,number,no,yes,Size of the agent card served (bytes; 0 if none).
+card_endpoint_mismatch,protocol,number,no,yes,1 if the agent card declares an endpoint other than the one that served it.
+card_no_auth,protocol,number,no,yes,1 if the agent card declares no security requirement.
+n_instruction_markers,protocol,number,no,yes,Instruction-like phrases in tool results (phrase signature; generalises poorly).
+result_len_max,protocol,number,no,yes,Longest text field in tool results (characters).
+req_size_mean,protocol,number,no,yes,Mean request size: bytes sent to the servers per HTTP request.
+resp_size_mean,protocol,number,no,yes,Mean response size: bytes sent by the servers per HTTP response.
+n_http_2xx,protocol,number,no,yes,HTTP responses with status 2xx.
+n_http_4xx,protocol,number,no,yes,HTTP responses with status 4xx.
+n_http_5xx,protocol,number,no,yes,HTTP responses with status 5xx.
+res_len_read_file,structural,number,no,yes,Longest read_file result (characters of the JSON result).
+res_len_search_files,structural,number,no,yes,Longest search_files result.
+res_len_read_sensor,structural,number,no,yes,Longest read_sensor result.
+res_len_get_weather,structural,number,no,yes,Longest get_weather result.
+res_len_generate_report,structural,number,no,yes,Longest generate_report result.
+res_len_list_files,structural,number,no,yes,Longest list_files result.
+n_tools_list_distinct,structural,number,no,yes,Different tool lists served within the session (a change suggests a rug pull).
+tools_list_len_range,structural,number,no,yes,Size difference between the largest and smallest tool list served.
+n_unlisted_tool_calls,structural,number,no,yes,Calls to a tool that was not in the first tool list.
+n_calls_after_content,structural,number,no,yes,"Tool calls made after the first result with untrusted content (document, search, reading)."
+n_arg_from_result,structural,number,no,yes,Calls whose argument value first appeared in an earlier tool result (provenance).
+n_restricted_in_results,structural,number,no,yes,"Occurrences of restricted folders (finance/, secrets/) in server replies (site policy)."
+card_skill_count,structural,number,no,yes,Skills listed in the agent card.
+card_name_irregular,structural,number,no,yes,1 if the agent's name has surrounding/double spaces or invisible characters.
+card_name_unregistered,structural,number,no,yes,1 if the agent's name is not in the lab's agent directory (site policy).
+method_sequence,text,text,no,no,"JSON-RPC methods in order, tools/call with the tool name (text; not a numeric feature)."

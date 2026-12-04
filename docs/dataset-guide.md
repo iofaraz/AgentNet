@@ -43,8 +43,13 @@ Label sources, kept in git under `dataset/labels/`: `manifest.csv` (every sessio
 `benign_schedule.csv` (every attempt of the final run, including undelivered and given-up sessions),
 `excluded_runs.csv` (earlier runs kept on record but left out, with reasons).
 
-**Captures (pcapng)** are not stored in git (they are large binary files). They live in the project's
-shared backup folder; `captures.csv` lists each file with its checksum so a copy can be verified.
+**Where everything is:**
+- The release tables above are in this repository (`dataset/processed/release/agentnet-software-v1/`).
+- The **captures (pcapng, ~118 MB)** are not in git (large binary files). They are in the project's shared
+  Google Drive folder **AgentNet → AgentNet-software → pcaps**, next to a copy of the release
+  (`release/agentnet-software-v1`), the server audit logs (`server-logs`) and a `SHA256SUMS.txt`.
+  Ask the project team for access. `captures.csv` lists every file with its SHA-256, so a downloaded copy
+  can be verified.
 
 ## 3. Labels and metadata
 

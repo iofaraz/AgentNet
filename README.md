@@ -651,7 +651,7 @@ The keyword detector missed new attacks worded differently. So I replaced the ke
 - **Honest note:** some clues need to know the lab's **policy**: which files are restricted, the lab's email domain, and which agents are registered. A real deployment would have to configure these. Without them, the detector still catches the reworded injections that the keyword version missed (AT‑03 V4: 91%, AT‑07 V4: 97%), but tool poisoning detection drops and false alarms rise to 8%. **The two kinds of clue work best together.**
 - The hardest case left is the **two-step hidden order** (AT‑03 V4), with 71% caught.
 
-**Step 2 — Dataset hand-over package** ✅ *(publishing and pull request still to decide)*
+**Step 2 — Dataset hand-over package** ✅
 - **The dataset release** (`python features/release.py`) builds one folder, `agentnet-software-v1`, containing:
   - the sessions table (4,701 rows);
   - the train/test split;
@@ -668,6 +668,7 @@ The keyword detector missed new attacks worded differently. So I replaced the ke
 - **Missing contract columns added:** smallest packet, packets/bytes per second, TCP flags, HTTP status codes, request/response sizes, the list of protocol calls in order, plus the 0/1 label, transport and environment. The published detector results are unchanged; adding these columns would nudge the best model from F1 0.957 to 0.963.
 - **Dataset guide** for anyone using the data: [docs/dataset-guide.md](docs/dataset-guide.md). It covers what's in it, how it was made, the attacks, the features, how to split, a quick-start example (tested), limitations, and how to reproduce it.
 - **Phase reports 5, 6 and 7** (software parts), in the same format as reports 1–3: [docs/phase-reports/](docs/phase-reports/).
+- **Where the data is:** the release tables are now in this repo (`dataset/processed/release/agentnet-software-v1/`); the 4,701 captures (~118 MB) are in the shared Google Drive folder (AgentNet → AgentNet-software → pcaps), with a copy of the release, and all were checked to be present.
 
 **A fuller write-up of all of this — the dataset, the attacks and the detector results, with graphs — is in the project's research paper (`AgentNet-Research-Paper.docx`).**
 

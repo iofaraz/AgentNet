@@ -43,7 +43,7 @@ Record of the software-side work: software testbeds, MCP/A2A simulations, benign
 | | 6.3 Protocol-level features | 7 | ✅ Done (22 features) |
 | | 6.4 Label merge, quality checks, leakage-free splits | 7 | ✅ Done (run-level split, V4 held out) |
 | **7. Compare and deliver** | 7.1 Attack vs. benign comparison and charts | 7 | ✅ Done — detector comparison incl. behavioural features |
-| | 7.2 Phase reports, dataset documentation, pull request | 7 | 🔄 Reports, guide and release done; packaging and pull request pending |
+| | 7.2 Phase reports, dataset documentation, pull request | 7 | ✅ Done — release in git, captures on the shared drive, pull request open for review |
 
 ---
 
@@ -1274,4 +1274,4 @@ This is the attack family the model is genuinely vulnerable to, and it is the ma
 
 **Phase reports 5–7** (software parts, in the format of reports 1–3); hardware parts are the hardware side's.
 
-**Still open:** where to publish the captures and the release files (both are git-ignored), and the pull request into `main` — both need the user's decision.
+**Publishing (decided by the user):** the release tables are versioned in git (`.gitignore` exception for `dataset/processed/release/`); the captures stay in the shared Google Drive folder, where a copy of the release was placed and all 4,701 captures were confirmed present. The pull request into `main` was opened for the partner's review.

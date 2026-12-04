@@ -29,3 +29,5 @@ traffic/pcaps/*
 # OS
 .DS_Store
 Thumbs.db
+# The released dataset tables are versioned (captures stay on the shared drive)
+!dataset/processed/release/
