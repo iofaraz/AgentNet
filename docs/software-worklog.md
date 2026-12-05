@@ -36,8 +36,8 @@ Record of the software-side work: software testbeds, MCP/A2A simulations, benign
 | | 4.7 AT-06 Agent-card spoofing | 6 | ✅ Done |
 | | 4.8 AT-07 Unauthorised physical actuation | 6 | ✅ Done |
 | | 4.9 Final collection run: 2,500 benign + 2,100 attack sessions, interleaved (D18, D22) | 6 | ✅ Done — 4,701 labelled sessions, verified |
-| **5. Encrypted traffic** | 5.1 HTTPS for MCP and A2A | 9 (data) | Pending |
-| | 5.2 TLS collection run | 9 (data) | Pending |
+| **5. Encrypted traffic** | 5.1 HTTPS for MCP and A2A | 9 (data) | ✅ Done — one switch (AGENTNET_TLS=1), testbed CA, verified clients |
+| | 5.2 TLS collection run | 9 (data) | 🔄 Recording (same plan and seeds as the plaintext run) |
 | **6. Dataset pipeline** | 6.1 PCAP → sessions | 7 | ✅ Done (one capture per session) |
 | | 6.2 Network-level features | 7 | ✅ Done (16 features) |
 | | 6.3 Protocol-level features | 7 | ✅ Done (22 features) |
@@ -1275,3 +1275,17 @@ This is the attack family the model is genuinely vulnerable to, and it is the ma
 **Phase reports 5–7** (software parts, in the format of reports 1–3); hardware parts are the hardware side's.
 
 **Publishing (decided by the user):** the release tables are versioned in git (`.gitignore` exception for `dataset/processed/release/`); the captures stay in the shared Google Drive folder, where a copy of the release was placed and all 4,701 captures were confirmed present. The pull request into `main` was opened for the partner's review.
+
+---
+
+### 5.1 — HTTPS for MCP and A2A
+
+**Files:** `software_testbed/tls.py` (new) · `software_testbed/addresses.py` · MCP and A2A servers and clients · `scripts/testbed.py`, `runner.py`, `collect.py`, `collect_attacks.py`, `attack_framework.py`, `attack_at06.py` · tests: `tests/test_tls.py` (3 tests)
+
+**One switch.** `AGENTNET_TLS=1` turns the whole testbed to HTTPS; without it nothing changes (every plaintext test and the recorded data are unaffected). With it:
+- **Certificates:** a testbed certificate authority and one server certificate (ECDSA P-256, valid one year) whose subject alternative names are the two server IPs, so clients verify hostnames normally — nothing is switched off. Generated locally on first use into `software_testbed/tls/`, which git ignores (private keys are never committed); the testbed creates them once before any server starts, so servers and clients always share one CA.
+- **Servers:** the MCP server's Starlette app and the A2A app are served by uvicorn with the certificate; the agent card advertises the HTTPS endpoint.
+- **Clients:** every client verifies against the testbed CA — the MCP client, the A2A client, the assistant's own MCP connection, the AT-06 card fetch and the testbed's readiness check. Pitfall found and fixed: an httpx client ignores its own `verify=` when it is given a custom transport (needed for per-user source addresses), so the CA is set on the transport.
+- **Labels and runs:** sessions are labelled `transport = HTTPS`; the recording replays the same schedule with the **same seeds** under its own run IDs (`S-BENIGN6T-`, `S-BENIGN4T-`, `S-ATTACKT-`) and progress files (`benign_schedule_tls.csv`, `attack_schedule_tls.csv`), so every encrypted session matches a plaintext one. Session IDs continue their counters.
+
+**Checks.** Unit tests: the certificate covers both servers; plaintext is the default; a real handshake succeeds against the testbed CA and is refused by a client that only trusts the system CAs. End-to-end HTTPS dry run into a temporary folder: one session of every attack plus benign, MCP-LLM and A2A — 9/9 valid, outcomes identical to the plaintext dry run, manifest valid, `verify` passed. In every capture: TLS handshakes present, **no readable JSON-RPC**, and all protocol features are zero — a detector sees only sizes and timing.

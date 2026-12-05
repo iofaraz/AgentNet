@@ -65,7 +65,9 @@ import runner
 import testbed
 
 LABELS_DIR = capture.REPO_ROOT / "dataset" / "labels"
-PROGRESS_PATH = LABELS_DIR / "benign_schedule.csv"
+PLAIN_PROGRESS_PATH = LABELS_DIR / "benign_schedule.csv"
+TLS_PROGRESS_PATH = LABELS_DIR / "benign_schedule_tls.csv"     # the HTTPS recording (Part 5)
+PROGRESS_PATH = TLS_PROGRESS_PATH if testbed.addresses.TLS else PLAIN_PROGRESS_PATH
 PILOT_PROGRESS_PATH = LABELS_DIR / "benign_schedule_pilot.csv"
 CPU_PROGRESS_PATH = LABELS_DIR / "benign_schedule_cpu.csv"   # S-BENIGN2-01, excluded (D17)
 GPU_V1_PROGRESS_PATH = LABELS_DIR / "benign_schedule_gpu_v1.csv"   # S-BENIGN3-xx, excluded (D21)
@@ -84,7 +86,9 @@ BENIGN_MIX = {"mcp-scripted": 0.40, "mcp-llm": 0.30, "a2a": 0.30}
 # S-BENIGN-01 pilot, S-BENIGN2-01 CPU, S-BENIGN3 constant servers (D21) and the partial
 # S-BENIGN5-01 (stopped before the attack surfaces existed, D22) are all excluded, so the
 # final benign data is S-BENIGN6, recorded interleaved with the attacks (collect_attacks.py final).
-RUN_PREFIX = "S-BENIGN6-"
+# The HTTPS recording (AGENTNET_TLS=1, Part 5) replays the same schedule - same seeds, so every
+# encrypted session matches a plaintext one - under its own run IDs and progress file.
+RUN_PREFIX = "S-BENIGN6T-" if testbed.addresses.TLS else "S-BENIGN6-"
 # Above every seed used so far: S-BENIGN4 (interleaved with attacks) 3001+, the excluded
 # S-BENIGN5-01 4001+; attacks use 10001+ and the attack pilot 90001+.
 SEED_START = 5001

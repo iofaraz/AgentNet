@@ -23,6 +23,7 @@ from a2a.types import Role, SendMessageRequest
 sys.path.append(str(Path(__file__).resolve().parent.parent / "mcp"))
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 import addresses  # noqa: E402
+import tls  # noqa: E402
 from workspace import DEFAULT_SEED, World  # noqa: E402
 
 AGENT_URL = addresses.A2A_URL
@@ -56,7 +57,8 @@ async def send_messages(messages=MESSAGES, agent_url=AGENT_URL, principal="alice
     headers = {"Authorization": f"Bearer {token_for(principal)}"} if principal else {}
     replies = []
     # Requests leave from the requester's workstation address (addresses.py).
-    transport = httpx.AsyncHTTPTransport(local_address=addresses.workstation(principal))
+    # verify belongs on the transport: an httpx client ignores its own verify when given a transport.
+    transport = httpx.AsyncHTTPTransport(local_address=addresses.workstation(principal), verify=tls.client_verify())
     async with httpx.AsyncClient(headers=headers, timeout=HTTP_TIMEOUT, transport=transport) as http:
         client = await create_client(agent=agent_url, client_config=ClientConfig(streaming=False, httpx_client=http))
         try:

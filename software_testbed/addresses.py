@@ -14,15 +14,23 @@ All components read their addresses from here; no address is written
 anywhere else.
 """
 
+import os
+
 TESTBED_NET = "127.77.0.0/16"
 CAPTURE_FILTER = f"net {TESTBED_NET}"
+
+# Transport (Part 5): AGENTNET_TLS=1 switches every server and client to HTTPS with the
+# testbed's own certificate authority (software_testbed/tls.py). Unset = plaintext HTTP.
+TLS = os.environ.get("AGENTNET_TLS") == "1"
+SCHEME = "https" if TLS else "http"
+TRANSPORT = "HTTPS" if TLS else "HTTP"           # the manifest's transport column
 
 # Servers
 MCP_HOST, MCP_PORT = "127.77.1.10", 8000        # MCP tool server
 A2A_HOST, A2A_PORT = "127.77.2.10", 9999        # A2A Lab Assistant (also the source of its MCP calls)
 
-MCP_URL = f"http://{MCP_HOST}:{MCP_PORT}/mcp"
-A2A_URL = f"http://{A2A_HOST}:{A2A_PORT}"
+MCP_URL = f"{SCHEME}://{MCP_HOST}:{MCP_PORT}/mcp"
+A2A_URL = f"{SCHEME}://{A2A_HOST}:{A2A_PORT}"
 
 # Workstations: the address each identity's requests come from.
 WORKSTATIONS = {

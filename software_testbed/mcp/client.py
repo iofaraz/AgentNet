@@ -23,6 +23,7 @@ from workspace import DEFAULT_SEED, World
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 import addresses  # noqa: E402
+import tls  # noqa: E402
 
 SERVER_URL = addresses.MCP_URL
 HTTP_TIMEOUT = 30.0
@@ -41,7 +42,8 @@ def connect(principal: str | None, server_url: str = SERVER_URL):
     principal=None connects anonymously (no Authorization header).
     """
     headers = {"Authorization": f"Bearer {token_for(principal)}"} if principal else {}
-    transport = httpx2.AsyncHTTPTransport(local_address=addresses.workstation(principal))
+    # verify belongs on the transport: an httpx client ignores its own verify when given a transport.
+    transport = httpx2.AsyncHTTPTransport(local_address=addresses.workstation(principal), verify=tls.client_verify())
     return httpx2.AsyncClient(headers=headers, timeout=HTTP_TIMEOUT, transport=transport)
 
 

@@ -59,7 +59,9 @@ import manifest
 import runner
 import testbed
 
-PROGRESS_PATH = C.LABELS_DIR / "attack_schedule.csv"
+PLAIN_PROGRESS_PATH = C.LABELS_DIR / "attack_schedule.csv"
+TLS_PROGRESS_PATH = C.LABELS_DIR / "attack_schedule_tls.csv"   # the HTTPS recording (Part 5)
+PROGRESS_PATH = TLS_PROGRESS_PATH if testbed.addresses.TLS else PLAIN_PROGRESS_PATH
 PROGRESS_COLUMNS = ("index", "run_id", "attack_id", "variant", "kind", "seed", "attempt",
                     "session_id", "status", "reason")
 UNDELIVERED = "NotDelivered"        # in the runner's reason: the attack never reached its target
@@ -288,8 +290,10 @@ def keep_awake():
 def backup_all(dest: Path) -> C.BackupReport:
     """Captures, manifest, capture log and every progress file (benign and attack)."""
     return C.backup(dest, progress_path=PROGRESS_PATH,
-                    extra_labels=(C.PROGRESS_PATH, C.PILOT_PROGRESS_PATH, C.CPU_PROGRESS_PATH,
-                                  C.GPU_V1_PROGRESS_PATH, C.V2_PARTIAL_PROGRESS_PATH, C.EXCLUDED_RUNS_PATH))
+                    extra_labels=tuple(dict.fromkeys((
+                        C.PLAIN_PROGRESS_PATH, C.TLS_PROGRESS_PATH, PLAIN_PROGRESS_PATH, TLS_PROGRESS_PATH,
+                        C.PILOT_PROGRESS_PATH, C.CPU_PROGRESS_PATH, C.GPU_V1_PROGRESS_PATH,
+                        C.V2_PARTIAL_PROGRESS_PATH, C.EXCLUDED_RUNS_PATH))))
 
 
 def _done_share(states: list[str]) -> float:

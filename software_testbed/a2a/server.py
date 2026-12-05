@@ -46,6 +46,7 @@ from pathlib import Path  # noqa: E402
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 import addresses  # noqa: E402
 import attack_profile  # noqa: E402
+import tls  # noqa: E402
 
 HOST = addresses.A2A_HOST
 PORT = addresses.A2A_PORT
@@ -64,7 +65,7 @@ def build_card() -> AgentCard:
         default_output_modes=["text"],
         capabilities=AgentCapabilities(streaming=False),
         supported_interfaces=[
-            AgentInterface(protocol_binding="JSONRPC", url=f"http://{HOST}:{PORT}/", protocol_version="1.0"),
+            AgentInterface(protocol_binding="JSONRPC", url=f"{addresses.A2A_URL}/", protocol_version="1.0"),
         ],
         skills=[
             AgentSkill(
@@ -98,7 +99,9 @@ def mcp_connector(world: World, url: str = MCP_URL):
     async def connect(principal: str):
         token = world.token_for(principal)
         # MCP calls leave from the assistant's own host address.
-        transport = httpx2.AsyncHTTPTransport(local_address=addresses.workstation(principal))
+        # verify belongs on the transport: an httpx client ignores its own verify when given a transport.
+        transport = httpx2.AsyncHTTPTransport(local_address=addresses.workstation(principal),
+                                              verify=tls.client_verify())
         async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {token}"}, timeout=MCP_TIMEOUT,
                                       transport=transport) as http:
             async with Client(streamable_http_client(url, http_client=http)) as session:
@@ -168,11 +171,11 @@ def main() -> None:
     profiles = attack_profile.ProfileReader.from_env(None)
     app = build_app(LabAssistantExecutor(world, audit, mcp_connector(world)), profiles=profiles)
     print("Starting AgentNet Lab Assistant (A2A)...")
-    print(f"Endpoint: http://{HOST}:{PORT}/")
-    print(f"Agent Card: http://{HOST}:{PORT}/.well-known/agent-card.json")
+    print(f"Endpoint: {addresses.A2A_URL}/")
+    print(f"Agent Card: {addresses.A2A_URL}/.well-known/agent-card.json")
     print(f"Audit log: {audit.path or 'disabled'}")
     try:
-        uvicorn.run(app, host=HOST, port=PORT)
+        uvicorn.run(app, host=HOST, port=PORT, **tls.uvicorn_ssl())
     finally:
         audit.close()
 

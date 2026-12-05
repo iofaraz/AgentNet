@@ -53,8 +53,9 @@ BLOCK_SIZE = 25                 # sessions per run; a run holds one attack varia
 BENIGN_EXTRA = 250              # new benign sessions interleaved with the attack blocks
 FAILED_SHARE_TARGET = (0.20, 0.30)   # measured, not forced: failures come from the variants themselves
 
-ATTACK_RUN_PREFIX = "S-ATTACK-"
-BENIGN_RUN_PREFIX = "S-BENIGN4-"
+# The HTTPS recording (AGENTNET_TLS=1, Part 5) replays the same plan and seeds under its own run IDs.
+ATTACK_RUN_PREFIX = "S-ATTACKT-" if testbed.addresses.TLS else "S-ATTACK-"
+BENIGN_RUN_PREFIX = "S-BENIGN4T-" if testbed.addresses.TLS else "S-BENIGN4-"
 ATTACK_SEED_START = 10001
 BENIGN_SEED_START = 3001        # above every seed of the S-BENIGN3 run (2001-3000)
 

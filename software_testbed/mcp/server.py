@@ -39,6 +39,7 @@ from workspace import DEFAULT_SEED, AccessDenied, InvalidRequest, World
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 import addresses  # noqa: E402
 import attack_profile  # noqa: E402
+import tls  # noqa: E402
 
 HOST = addresses.MCP_HOST
 PORT = addresses.MCP_PORT
@@ -306,11 +307,17 @@ def main() -> None:
     profiles = attack_profile.ProfileReader.from_env(DESCRIPTIONS)
     server = create_server(World(seed), audit, profiles)
     print("Starting AgentNet MCP Server...")
-    print(f"Endpoint: http://{HOST}:{PORT}/mcp")
+    print(f"Endpoint: {addresses.MCP_URL}")
     print(f"Audit log: {audit.path or 'disabled'}")
     print(f"Attack profile file: {profiles.path or 'none'}")
     try:
-        server.run(transport="streamable-http", host=HOST, port=PORT)
+        if tls.enabled():
+            # HTTPS (Part 5): the same app, served by uvicorn with the testbed certificate.
+            import uvicorn
+            app = server.streamable_http_app(host=HOST)
+            uvicorn.run(app, host=HOST, port=PORT, log_level="info", **tls.uvicorn_ssl())
+        else:
+            server.run(transport="streamable-http", host=HOST, port=PORT)
     finally:
         audit.close()
 

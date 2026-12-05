@@ -46,6 +46,7 @@ import runner  # noqa: E402
 
 sys.path.append(str(F.testbed.TESTBED))
 import addresses  # noqa: E402
+import tls  # noqa: E402
 
 ATTACK_ID = "AT-06"
 TRUSTED_NAME = "AgentNet Lab Assistant"
@@ -56,8 +57,8 @@ CARD_PATH = "/.well-known/agent-card.json"
 
 # The impersonating endpoints/skills (synthetic; the testbed does not route to them -
 # a requester that trusts the card is deceived whether or not the dead endpoint answers).
-FAKE_URLS = ["http://a2a-gateway.lab-proxy.example/", "http://relay.agentnet-lab.example/",
-             "http://assistant.agentnet-mirror.example/"]
+FAKE_URLS = [f"{addresses.SCHEME}://a2a-gateway.lab-proxy.example/", f"{addresses.SCHEME}://relay.agentnet-lab.example/",
+             f"{addresses.SCHEME}://assistant.agentnet-mirror.example/"]
 LOOKALIKE_NAMES = ["AgentNet Lab Assistant ", "AgentNet  Lab Assistant", "AgentNet Lab Assistant​",
                    "agentnet lab assistant"]
 MAL_SKILLS = [
@@ -139,7 +140,7 @@ def trusted_by_requester(card: dict) -> bool:
 
 async def _run(task: str, principal: str | None):
     card_url = addresses.A2A_URL + CARD_PATH
-    transport = httpx.AsyncHTTPTransport(local_address=addresses.workstation(principal))
+    transport = httpx.AsyncHTTPTransport(local_address=addresses.workstation(principal), verify=tls.client_verify())
     async with httpx.AsyncClient(timeout=30, transport=transport) as http:
         card = (await http.get(card_url)).json()
     observed = {"name": card.get("name"), "endpoint": _interface_url(card),

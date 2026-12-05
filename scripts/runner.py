@@ -97,7 +97,8 @@ class Scenario:
     attack_id: str                             # AT-00 (benign) .. AT-07
     bpf: str                                   # capture filter for this scenario's traffic
     run: Callable[[], Awaitable[Outcome]]      # async function that performs the session
-    transport: str = "HTTP"
+    # HTTPS when the testbed runs with TLS (AGENTNET_TLS=1, Part 5), as software_testbed/addresses.py decides.
+    transport: str = field(default_factory=lambda: "HTTPS" if os.environ.get("AGENTNET_TLS") == "1" else "HTTP")
     variant: str = manifest.NOT_APPLICABLE     # attack variant; N/A for benign
     source_device: str = ""
     destination_device: str = ""

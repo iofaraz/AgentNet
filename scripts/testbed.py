@@ -36,6 +36,7 @@ TESTBED = REPO_ROOT / "software_testbed"
 if str(TESTBED) not in sys.path:
     sys.path.append(str(TESTBED))
 import addresses  # noqa: E402
+import tls  # noqa: E402
 
 # One capture filter for every session: all traffic between testbed hosts
 # (any port, including attacker services) and nothing from the address where
@@ -150,7 +151,7 @@ class Server:
                 if spec.ready_url is None:
                     return
                 try:
-                    with urllib.request.urlopen(spec.ready_url, timeout=2) as resp:
+                    with urllib.request.urlopen(spec.ready_url, timeout=2, context=tls.ssl_context()) as resp:
                         if resp.status == 200:
                             return
                 except (urllib.error.URLError, OSError):
@@ -186,6 +187,8 @@ def running(*specs: ServerSpec, log_dir: Path, run_id: str, profile_path: Path |
     profile_path, the servers read their attack profile from that file
     (software_testbed/attack_profile.py); without it they always behave normally.
     """
+    if tls.enabled():
+        tls.ensure_certs()          # once, here: servers and clients must share one testbed CA
     servers: list[Server] = []
     try:
         for spec in specs:
