@@ -140,7 +140,7 @@ sha256sum mcp_benign_hardware_001.pcapng                    # Raspberry Pi / Lin
 
 ## Project Status
 
-- **Software:** testbed done; **2,500 benign sessions recorded, verified and backed up** (step 3.2, 28 Nov 2026); **attack framework done** (step 4.1). Next: the 7 attacks, one per step (4.2 AT-01 … 4.8 AT-07), then the attack collection run (4.9). Details in [`docs/software-worklog.md`](docs/software-worklog.md).
+- **Software: complete.** Testbed, 7 attacks, and the final dataset — **4,701 labelled sessions in plaintext and again over HTTPS**, all verified — plus detection results. Summary in [Umar Hayat Ali → Final summary](#final-summary-software-part), dataset guide in [`docs/dataset-guide.md`](docs/dataset-guide.md), full log in [`docs/software-worklog.md`](docs/software-worklog.md).
 - **Hardware:** Raspberry Pi gateway + ESP32 testbed (see rule 3).
 
 ---
@@ -149,6 +149,45 @@ sha256sum mcp_benign_hardware_001.pcapng                    # Raspberry Pi / Lin
 
 > **Software side of AgentNet: the complete guide.**
 > This section explains the whole project in plain words, what has been built, how it was built step by step, and how anyone can repeat it from scratch. You do not need to be an expert. Technical words are explained in the [Glossary](#glossary) at the end.
+
+## Final summary (software part)
+
+**Status: done.** Everything the roadmap asks of the software side (Phases 5–7, plus the encrypted traffic) is built, recorded, verified and documented.
+
+**What was built**
+- A **fake but realistic lab**: an MCP tool server (files, secret "canary" values, sensors, LED/buzzer, user roles, a log of every action), an **AI agent** (llama3.1 8B on the lab GPU) and an **agent-to-agent assistant**. All of it is isolated; nothing real can be reached.
+- **Seven attacks**, each with 4 variants. The 4th variant is kept "unseen" so we can test detection of new attacks.
+- **A recorder** that captures every session to its own file, labels it from the servers' logs, and can stop and resume without losing anything.
+
+**The dataset**
+
+| | Plaintext | Encrypted (HTTPS) |
+|---|---|---|
+| Labelled sessions | **4,701** (2,747 normal, 1,954 attack) | **4,701**, the same sessions replayed |
+| Attacks succeeded / failed | 698 / 1,256 | 694 / 1,260 |
+| Quality checks | 16 / 16 passed | 16 / 16 passed |
+| Release folder | `agentnet-software-v1` | `agentnet-software-tls-v1` |
+
+Failed attacks are **kept on purpose**: a security system must notice an attempt even when it fails. The captures (~118 MB each) are on the shared Google Drive; the tables are in this repo.
+
+**What we found, in simple words**
+
+| Question | Answer |
+|---|---|
+| Can the AI be tricked by hidden orders? | **Rarely.** Hidden orders in tool descriptions: 0%. Hidden orders to move a device: 4%. Hidden orders inside documents: about 50%. |
+| Which attacks work best? | Ones that use a **flaw in a server or check**: card spoofing 75%, data exfiltration 71%, confused deputy 51%. |
+| Can traffic size and timing alone catch attacks? | **Partly.** F1 0.77, with 1 in 5 normal sessions wrongly flagged. |
+| What works best? | **Clues about how a session behaves:** F1 **0.96**, only **1.9%** false alarms, **91%** of never-seen attacks caught. Keyword-spotting (F1 0.90) fails on reworded attacks. |
+| What changes with encryption? | Traffic-based detection still works (F1 0.80), but attacks hidden only in the content become nearly invisible (tool poisoning: 11% caught). |
+| Can one detector serve both? | **No.** A detector trained on plaintext and used on encrypted traffic (or the reverse) falls to F1 ~0.57. |
+
+![The main detectors compared](experiments/paper/fig_headline.png)
+
+**Where to read more**
+- **Research paper:** `AgentNet-Research-Paper.docx` (6 pages, 7 graphs, written in plain language).
+- **Dataset guide:** [`docs/dataset-guide.md`](docs/dataset-guide.md). **Phase reports 5–7:** [`docs/phase-reports/`](docs/phase-reports/). **Every decision and test:** [`docs/software-worklog.md`](docs/software-worklog.md).
+
+**What's left (not software):** the hardware testbed sessions, the software-vs-hardware comparison, and the partner's confirmation of contract rules 6–9.
 
 ## A. The project in simple words
 
