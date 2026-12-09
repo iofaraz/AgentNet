@@ -14,6 +14,7 @@ Output: dataset/processed/release/agentnet-software-v1/
 
     python features/release.py              # build and validate (re-hashes every capture)
     python features/release.py --no-hashes  # skip re-hashing the captures
+    python features/release.py --tls        # the HTTPS recording -> agentnet-software-tls-v1
 """
 
 from __future__ import annotations
@@ -37,7 +38,9 @@ import extract  # noqa: E402
 import final as M  # noqa: E402
 
 VERSION = "agentnet-software-v1"
-OUT = REPO / "dataset" / "processed" / "release" / VERSION
+TLS_VERSION = "agentnet-software-tls-v1"         # the HTTPS recording (Part 5)
+RELEASES = REPO / "dataset" / "processed" / "release"
+OUT = RELEASES / VERSION
 LABELS = REPO / "dataset" / "labels"
 ATTACK_IDS = {f"AT-0{i}" for i in range(1, 8)}
 
@@ -55,7 +58,7 @@ META_DOC = {
     "attack_variant": "V1-V4 for attacks (V4 is the held-out, unseen variant); N/A for benign.",
     "outcome": "Success or Failed for attacks (decided from the servers' audit logs); N/A for benign.",
     "protocol": "MCP or A2A.",
-    "transport": "HTTP (plaintext). A TLS version is planned (roadmap Phase 9).",
+    "transport": "HTTP (plaintext, agentnet-software-v1) or HTTPS (TLS, agentnet-software-tls-v1).",
     "environment": "Software (this release). Hardware sessions come from the hardware testbed.",
     "kind": "Session driver: mcp-scripted (an app), mcp-llm (an AI agent over MCP) or a2a (agent-to-agent).",
     "start_time": "Session start, ISO 8601 local time with offset and milliseconds.",
@@ -176,8 +179,11 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def build(check_hashes: bool = True) -> dict:
-    feats = pd.read_csv(extract.FINAL_OUT, keep_default_na=False, na_values=[""])
+def build(check_hashes: bool = True, tls: bool = False) -> dict:
+    version = TLS_VERSION if tls else VERSION
+    out = RELEASES / version
+    runs = extract.TLS_RUNS if tls else extract.FINAL_RUNS
+    feats = pd.read_csv(extract.TLS_OUT if tls else extract.FINAL_OUT, keep_default_na=False, na_values=[""])
     manifest = {r["session_id"]: r for r in _read(LABELS / "manifest.csv")}
     log = {r["session_id"]: r for r in _read(LABELS / "capture_log.csv")}
     excluded = {r["run_id"] for r in _read(LABELS / "excluded_runs.csv")}
@@ -197,7 +203,7 @@ def build(check_hashes: bool = True) -> dict:
     # contract section 9
     dup_ids = sessions["session_id"].duplicated().sum()
     check("Every session has a unique ID", dup_ids == 0, f"{dup_ids} duplicate IDs")
-    final_valid = {sid for sid, r in log.items() if r["status"] == "valid" and r["run_id"].startswith(extract.FINAL_RUNS)
+    final_valid = {sid for sid, r in log.items() if r["status"] == "valid" and r["run_id"].startswith(runs)
                    and r["run_id"] not in excluded}
     missing_rows = final_valid - set(sessions["session_id"])
     extra_rows = set(sessions["session_id"]) - final_valid
@@ -259,20 +265,22 @@ def build(check_hashes: bool = True) -> dict:
     check("The unseen variant V4 is only in the test set",
           (splits.loc[splits["heldout_variant"] == 1, "split"] == "test").all())
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    sessions.to_csv(OUT / "sessions.csv", index=False)
-    splits.to_csv(OUT / "splits.csv", index=False)
-    pd.DataFrame(dictionary(list(sessions.columns))).to_csv(OUT / "feature_dictionary.csv", index=False)
+    check("Transport is " + ("HTTPS" if tls else "HTTP") + " for every session",
+          (sessions["transport"] == ("HTTPS" if tls else "HTTP")).all())
+    out.mkdir(parents=True, exist_ok=True)
+    sessions.to_csv(out / "sessions.csv", index=False)
+    splits.to_csv(out / "splits.csv", index=False)
+    pd.DataFrame(dictionary(list(sessions.columns))).to_csv(out / "feature_dictionary.csv", index=False)
     caps = pd.DataFrame([{"session_id": s, "capture_file": c, "sha256": log[s]["sha256"],
                           "packets_captured": log[s]["packets_captured"]} for s, c in
                          zip(sessions["session_id"], sessions["capture_file"])])
-    caps.to_csv(OUT / "captures.csv", index=False)
-    stats = report(sessions, splits, checks, numeric)
-    (OUT / "validation_report.md").write_text(stats, encoding="utf-8")
-    sums = [f"{_sha256(OUT / n)}  {n}" for n in ("sessions.csv", "splits.csv", "feature_dictionary.csv",
+    caps.to_csv(out / "captures.csv", index=False)
+    stats = report(sessions, splits, checks, numeric, version)
+    (out / "validation_report.md").write_text(stats, encoding="utf-8")
+    sums = [f"{_sha256(out / n)}  {n}" for n in ("sessions.csv", "splits.csv", "feature_dictionary.csv",
                                                   "captures.csv", "validation_report.md")]
-    (OUT / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", encoding="utf-8")
-    return {"sessions": len(sessions), "checks": checks, "out": OUT}
+    (out / "SHA256SUMS.txt").write_text("\n".join(sums) + "\n", encoding="utf-8")
+    return {"sessions": len(sessions), "checks": checks, "out": out}
 
 
 def _table(rows: list[list], header: list[str]) -> str:
@@ -281,11 +289,10 @@ def _table(rows: list[list], header: list[str]) -> str:
     return "\n".join(lines)
 
 
-def report(s: pd.DataFrame, splits: pd.DataFrame, checks, numeric) -> str:
+def report(s: pd.DataFrame, splits: pd.DataFrame, checks, numeric, version: str = VERSION) -> str:
     att = s[s["label"] == "Attack"]
-    out = [f"# AgentNet software dataset ({VERSION}) - validation report", "",
-           f"Built {datetime.now().astimezone().isoformat(timespec='seconds')} from "
-           f"`dataset/processed/final_features.csv`. {len(s):,} sessions, {s['run_id'].nunique()} runs, "
+    out = [f"# AgentNet software dataset ({version}) - validation report", "",
+           f"Built {datetime.now().astimezone().isoformat(timespec='seconds')}. {len(s):,} sessions, {s['run_id'].nunique()} runs, "
            f"{len(numeric)} numeric features + 1 text feature.", "",
            "## Data-quality checks (contract section 9-10)", "",
            _table([["PASS" if ok else "FAIL", name, detail] for name, ok, detail in checks], ["Result", "Check", "Detail"]),
@@ -317,7 +324,7 @@ def report(s: pd.DataFrame, splits: pd.DataFrame, checks, numeric) -> str:
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    res = build(check_hashes="--no-hashes" not in argv)
+    res = build(check_hashes="--no-hashes" not in argv, tls="--tls" in argv)
     for name, ok, detail in res["checks"]:
         print(f"{'PASS' if ok else 'FAIL'}  {name}{' - ' + detail if detail else ''}")
     print(f"{res['sessions']} sessions written to {res['out']}")

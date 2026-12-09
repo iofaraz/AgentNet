@@ -5,8 +5,9 @@ intrusion-detection systems. Every row is one complete **session** of
 [MCP](https://modelcontextprotocol.io) (agent ↔ tool server) or **A2A** (agent ↔ agent) traffic,
 captured in an isolated software testbed, with a packet capture behind it.
 
-> **Status:** software environment, plaintext HTTP. The hardware sessions (ESP32 / Raspberry Pi
-> testbed) and an HTTPS version are separate parts of the project (roadmap Phases 4 and 9).
+> **Status:** software environment, plaintext HTTP (`agentnet-software-v1`) and HTTPS
+> (`agentnet-software-tls-v1`, section 8b). The hardware sessions (ESP32 / Raspberry Pi testbed) are a
+> separate part of the project (roadmap Phase 4).
 
 ---
 
@@ -59,7 +60,7 @@ Label sources, kept in git under `dataset/labels/`: `manifest.csv` (every sessio
 | `attack_id` | `AT-00` benign; `AT-01` … `AT-07` |
 | `attack_variant` | `V1` … `V4`; `N/A` for benign |
 | `outcome` | `Success` / `Failed` for attacks (decided from the servers' audit logs, never assumed); `N/A` for benign |
-| `protocol`, `transport`, `environment` | `MCP`/`A2A`; `HTTP`; `Software` |
+| `protocol`, `transport`, `environment` | `MCP`/`A2A`; `HTTP` or `HTTPS`; `Software` |
 | `kind` | the driver: `mcp-scripted`, `mcp-llm`, `a2a` |
 | `run_id` | the recording run (block of 25 sessions, or a benign batch) — the unit of splitting |
 | `session_id`, `capture_file`, `start_time`, `end_time` | identity, capture link, ISO 8601 times |
@@ -147,11 +148,21 @@ print("accuracy on held-out runs:", (m.predict(te[X]) == te.class_label).mean())
 Reference results (`models/final.py`): network features only F1 0.77; network + protocol F1 0.90;
 network + structural F1 0.96 with 1.9% false alarms and 91% of unseen V4 attacks detected.
 
+## 8b. The HTTPS version (`agentnet-software-tls-v1`)
+
+The same plan recorded a second time over HTTPS (testbed certificate authority, verified clients):
+the same seeds, so every encrypted session matches a plaintext one with the same `attack_id`,
+`attack_variant` and `kind` (run IDs `S-ATTACKT-`, `S-BENIGN4T-`, `S-BENIGN6T-`; `transport = HTTPS`).
+4,701 sessions (2,747 benign, 1,954 attack; 694 Success, 1,260 Failed); same files and columns, same
+split rule; 16/16 checks pass. **Only the network features carry information** — every protocol and
+structural feature is 0 because the content is encrypted. Reference (`models/tls.py`): network features
+F1 0.80 on HTTPS (0.77 on plaintext); detectors trained on one transport do not transfer to the other.
+
 ## 9. Known limitations
 
 - One LLM (llama3.1 8B): how often attacks succeed against the AI is specific to this model.
 - 64% of attacks failed — measured, not forced; mostly AT-01 and AT-07, where the model resists.
-- Plaintext HTTP and software only in this release; 4,701 sessions here, the 5,000-session project target
+- Software only; 4,701 sessions here, the 5,000-session project target
   is met together with the hardware sessions.
 - 3 benign sessions were given up after three failed attempts; 146 attacks were undelivered (both recorded).
 - Site-policy features need configuration in a real deployment.

@@ -14,6 +14,7 @@ user names, session IDs, outcome, environment.
 
     python features/extract.py            # Milestone 2 pilot -> dataset/processed/session_features.csv
     python features/extract.py --final    # the final dataset (Part 6) -> dataset/processed/final_features.csv
+    python features/extract.py --tls      # the HTTPS recording (Part 5) -> dataset/processed/final_features_tls.csv
 
 The final dataset adds protocol features for the later attack surfaces
 (PROTOCOL_EXTRA): messages sent to addresses outside the lab domain (AT-05),
@@ -39,6 +40,8 @@ import runner  # noqa: E402
 OUT = REPO / "dataset" / "processed" / "session_features.csv"
 FINAL_OUT = REPO / "dataset" / "processed" / "final_features.csv"
 FINAL_RUNS = ("S-BENIGN6-", "S-BENIGN4-", "S-ATTACK-")
+TLS_OUT = REPO / "dataset" / "processed" / "final_features_tls.csv"
+TLS_RUNS = ("S-BENIGN6T-", "S-BENIGN4T-", "S-ATTACKT-")      # the HTTPS recording (Part 5)
 LAB_DOMAIN = b"agentnetlab.local"
 SERVER_PORTS = {8000, 9999}          # MCP server, A2A Lab Assistant (requests go *to* these)
 
@@ -318,11 +321,13 @@ def rows(run_prefixes=("S-BENIGN3-", "S-PILOT-ATK-"), drop_excluded: bool = Fals
 
 
 def main(argv=None) -> int:
-    final = "--final" in (sys.argv[1:] if argv is None else argv)
-    out = FINAL_OUT if final else OUT
+    argv = sys.argv[1:] if argv is None else argv
+    tls_run = "--tls" in argv
+    final = "--final" in argv or tls_run
+    out = TLS_OUT if tls_run else FINAL_OUT if final else OUT
     cols = (META_FINAL + NETWORK + NETWORK_EXTRA + PROTOCOL + PROTOCOL_EXTRA + PROTOCOL_CONTRACT + STRUCTURAL + TEXT
             if final else META + NETWORK + PROTOCOL)
-    source = rows(FINAL_RUNS, drop_excluded=True) if final else rows()
+    source = rows(TLS_RUNS if tls_run else FINAL_RUNS, drop_excluded=True) if final else rows()
     out.parent.mkdir(parents=True, exist_ok=True)
     n = 0
     with open(out, "w", newline="", encoding="utf-8") as f:

@@ -670,6 +670,28 @@ The keyword detector missed new attacks worded differently. So I replaced the ke
 - **Phase reports 5, 6 and 7** (software parts), in the same format as reports 1–3: [docs/phase-reports/](docs/phase-reports/).
 - **Where the data is:** the release tables are now in this repo (`dataset/processed/release/agentnet-software-v1/`); the 4,701 captures (~118 MB) are in the shared Google Drive folder (AgentNet → AgentNet-software → pcaps), with a copy of the release, and all were checked to be present.
 
+**Part 5 — Encrypted (HTTPS) traffic** ✅
+
+Real systems encrypt their traffic, which hides the messages and leaves only sizes and timings. So I switched the whole lab to HTTPS and **recorded the dataset a second time**: the same 4,701 sessions with the same seeds, so every encrypted session has a plaintext twin.
+- **HTTPS setup:** one switch (`AGENTNET_TLS=1`) and the lab's own private certificate. Every program properly checks the certificate, and the private keys stay off GitHub.
+- **Checked:** the encrypted captures contain **no readable messages**, so every protocol feature is blank and a detector sees only sizes and timing.
+- **Recording:** about 8 hours, verified and backed up. The results matched the plaintext run: 1,954 valid attacks (694 succeeded, 1,260 failed) and 2,747 normal sessions. It was released as `agentnet-software-tls-v1`, and all 16 quality checks pass.
+
+| Detector | F1 | False alarms | Unseen V4 caught |
+|---|---|---|---|
+| Plaintext, network + behaviour clues | **0.96** | 1.9% | 91% |
+| Plaintext, network only | 0.77 | 19.7% | 75% |
+| **HTTPS, network only** (all that's visible) | **0.80** | **8.6%** | 70% |
+| Trained on plaintext, tested on HTTPS | 0.58 | 19.4% | 43% |
+| Trained on HTTPS, tested on plaintext | 0.57 | 8.4% | 38% |
+
+![Detection per attack: plaintext vs HTTPS](experiments/tls/fig_tls_detection.png)
+
+**What this shows:**
+- **Encryption doesn't hurt the network-level detector.** On HTTPS it's about as good as on plaintext (F1 0.80 vs 0.77), even with fewer false alarms. What encryption takes away is the **protocol advantage** (0.96 → 0.80): reading the messages is what made the best detector so strong.
+- **Some attacks stay visible even encrypted:** rug pull (98%) and card spoofing (99%) change the *shape* of the traffic. **Others become nearly invisible:** tool poisoning (11%) and data exfiltration (62%) look like ordinary traffic once the content is hidden.
+- **A detector must be trained on the kind of traffic it watches:** one trained on plaintext and used on HTTPS, or the other way round, falls to F1 ~0.57. Encryption adds handshakes and makes sessions about 24% more packets and 35% more bytes.
+
 **A fuller write-up of all of this — the dataset, the attacks and the detector results, with graphs — is in the project's research paper (`AgentNet-Research-Paper.docx`).**
 
 ---

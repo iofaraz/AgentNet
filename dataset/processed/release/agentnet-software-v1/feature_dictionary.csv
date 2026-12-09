@@ -8,7 +8,7 @@ attack_id,metadata,text,-,no,"AT-00 for benign, AT-01 ... AT-07 for the seven at
 attack_variant,metadata,text,-,no,"V1-V4 for attacks (V4 is the held-out, unseen variant); N/A for benign."
 outcome,metadata,text,-,no,Success or Failed for attacks (decided from the servers' audit logs); N/A for benign.
 protocol,metadata,text,-,no,MCP or A2A.
-transport,metadata,text,-,no,HTTP (plaintext). A TLS version is planned (roadmap Phase 9).
+transport,metadata,text,-,no,"HTTP (plaintext, agentnet-software-v1) or HTTPS (TLS, agentnet-software-tls-v1)."
 environment,metadata,text,-,no,Software (this release). Hardware sessions come from the hardware testbed.
 kind,metadata,text,-,no,"Session driver: mcp-scripted (an app), mcp-llm (an AI agent over MCP) or a2a (agent-to-agent)."
 start_time,metadata,text,-,no,"Session start, ISO 8601 local time with offset and milliseconds."

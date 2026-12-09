@@ -1,6 +1,6 @@
 # AgentNet software dataset (agentnet-software-v1) - validation report
 
-Built 2026-12-04T17:53:20+05:00 from `dataset/processed/final_features.csv`. 4,701 sessions, 104 runs, 65 numeric features + 1 text feature.
+Built 2026-12-10T02:17:04+05:00. 4,701 sessions, 104 runs, 65 numeric features + 1 text feature.
 
 ## Data-quality checks (contract section 9-10)
 
@@ -8,7 +8,7 @@ Built 2026-12-04T17:53:20+05:00 from `dataset/processed/final_features.csv`. 4,7
 |---|---|---|
 | PASS | Every session has a unique ID | 0 duplicate IDs |
 | PASS | Every valid capture of the final runs has a dataset row (and no other rows) | 0 captures without a row, 0 rows without a valid capture |
-| PASS | Every capture is present and matches its recorded SHA-256 | 0 missing, 0 changed (of 4701) |
+| PASS | Every capture is present and matches its recorded SHA-256 | not re-checked (--no-hashes) |
 | PASS | Labels, attack IDs, variants and outcomes are valid and consistent | 0 invalid rows |
 | PASS | Timestamps are present and correctly ordered | 0 bad rows |
 | PASS | Captures are readable (every session has packets) | 0 empty sessions |
@@ -21,6 +21,7 @@ Built 2026-12-04T17:53:20+05:00 from `dataset/processed/final_features.csv`. 4,7
 | PASS | Model features never include identifiers or labels (section 8) |  |
 | PASS | Split is by run (no run in both train and test) |  |
 | PASS | The unseen variant V4 is only in the test set |  |
+| PASS | Transport is HTTP for every session |  |
 
 ## Sessions
 

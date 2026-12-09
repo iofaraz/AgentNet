@@ -37,7 +37,7 @@ Record of the software-side work: software testbeds, MCP/A2A simulations, benign
 | | 4.8 AT-07 Unauthorised physical actuation | 6 | ✅ Done |
 | | 4.9 Final collection run: 2,500 benign + 2,100 attack sessions, interleaved (D18, D22) | 6 | ✅ Done — 4,701 labelled sessions, verified |
 | **5. Encrypted traffic** | 5.1 HTTPS for MCP and A2A | 9 (data) | ✅ Done — one switch (AGENTNET_TLS=1), testbed CA, verified clients |
-| | 5.2 TLS collection run | 9 (data) | 🔄 Recording (same plan and seeds as the plaintext run) |
+| | 5.2 TLS collection run | 9 (data) | ✅ Done — 4,701 HTTPS sessions, verified; detection compared with plaintext |
 | **6. Dataset pipeline** | 6.1 PCAP → sessions | 7 | ✅ Done (one capture per session) |
 | | 6.2 Network-level features | 7 | ✅ Done (16 features) |
 | | 6.3 Protocol-level features | 7 | ✅ Done (22 features) |
@@ -1289,3 +1289,30 @@ This is the attack family the model is genuinely vulnerable to, and it is the ma
 - **Labels and runs:** sessions are labelled `transport = HTTPS`; the recording replays the same schedule with the **same seeds** under its own run IDs (`S-BENIGN6T-`, `S-BENIGN4T-`, `S-ATTACKT-`) and progress files (`benign_schedule_tls.csv`, `attack_schedule_tls.csv`), so every encrypted session matches a plaintext one. Session IDs continue their counters.
 
 **Checks.** Unit tests: the certificate covers both servers; plaintext is the default; a real handshake succeeds against the testbed CA and is refused by a client that only trusts the system CAs. End-to-end HTTPS dry run into a temporary folder: one session of every attack plus benign, MCP-LLM and A2A — 9/9 valid, outcomes identical to the plaintext dry run, manifest valid, `verify` passed. In every capture: TLS handshakes present, **no readable JSON-RPC**, and all protocol features are zero — a detector sees only sizes and timing.
+
+---
+
+### 5.2 — HTTPS recording and encrypted-traffic detection
+
+**Files:** `features/extract.py --tls`, `features/release.py --tls`, `models/tls.py` (new) · outputs: `dataset/processed/release/agentnet-software-tls-v1/`, `experiments/tls/` (results.json, figure)
+
+**Recording.** `AGENTNET_TLS=1 collect_attacks.py final` replayed the plaintext plan and seeds over HTTPS (runs `S-ATTACKT-`, `S-BENIGN4T-`, `S-BENIGN6T-`), about 8 h of recording over several sittings: the session was interrupted three times and the tunnel was down twice; each time the run resumed with nothing lost. Both collections pass `verify`; backed up. 2,497/2,500 + 250/250 benign, 1,954 valid attacks (694 Success, 1,260 Failed; AT-07 6 successes vs 10 in plaintext). Release `agentnet-software-tls-v1`: 16/16 checks pass (the 15 of 7.2 plus "transport is HTTPS for every session"). Every protocol feature is 0 in every HTTPS session — the content is genuinely hidden. HTTPS sessions have 1.24× the packets, 1.35× the bytes and 1.32× the duration of their plaintext twins (medians; handshakes and record overhead).
+
+| Model (same run-level split, V4 held out) | Precision | Recall | F1 | AUC | FPR | Seen | V4 |
+|---|---|---|---|---|---|---|---|
+| Plaintext: RF (network + structural) | 0.98 | 0.93 | 0.96 | 0.99 | 1.9% | 95% | 91% |
+| Plaintext: RF (network) | 0.82 | 0.74 | 0.77 | 0.86 | 19.7% | 72% | 75% |
+| **HTTPS: RF (network)** | **0.91** | **0.71** | **0.80** | **0.89** | **8.6%** | 72% | 70% |
+| HTTPS: XGBoost (network) | 0.91 | 0.69 | 0.79 | 0.89 | 7.9% | 70% | 68% |
+| HTTPS: RF (network, no timing) | 0.89 | 0.70 | 0.79 | 0.88 | 10.0% | 71% | 69% |
+| Cross: train plaintext, test HTTPS | 0.74 | 0.47 | 0.58 | 0.74 | 19.4% | 52% | 43% |
+| Cross: train HTTPS, test plaintext | 0.86 | 0.42 | 0.57 | 0.77 | 8.4% | 46% | 38% |
+| Both transports: RF (network) | 0.86 | 0.71 | 0.78 | 0.87 | 13.5% | 71% | 72% |
+
+Detection per attack, HTTPS network-only: AT-01 11%, AT-02 98%, AT-03 78%, AT-04 73%, AT-05 62%, AT-06 99%, AT-07 78% (plaintext network-only: 19, 99, 86, 69, 57, 99, 88; plaintext structural: 99, 100, 86, 91, 94, 94, 87).
+
+**Findings.**
+1. Encryption does not weaken the network-level detector (F1 0.80 HTTPS vs 0.77 plaintext; fewer false alarms); it removes the protocol advantage (0.96 → 0.80). The value of the protocol-aware detector is exactly what TLS hides.
+2. Attacks that change the shape of the traffic stay visible under TLS (rug pull 98%, card spoofing 99%); attacks whose difference lies in content become nearly invisible (tool poisoning 11%, exfiltration 62%).
+3. Detectors do not transfer across transports (F1 ≈ 0.57 either way); training on both transports at once is no better than training on the matching one. A deployment must train on the transport it monitors.
+4. Timing matters most under TLS (top features: duration, longest gap, gap spread, byte and packet rates), but removing it costs little (0.80 → 0.79), so no single family carries the result.
