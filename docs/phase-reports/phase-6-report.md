@@ -1,0 +1,80 @@
+# AgentNet — Phase 6 Report (Software)
+
+## Phase Name
+Controlled Attack Scenario Implementation — software environment
+
+> This report covers the software environment. Safe physical-output validation on the hardware
+> testbed (LED / buzzer) is reported separately by the hardware side.
+
+## 1. Objective
+
+Implement and validate the seven attack categories in the isolated software testbed, record whether
+each attack succeeded or failed, and make sure attack traffic differs from benign traffic only in what
+the attack itself changes.
+
+## 2. Completed Tasks
+
+- Built a reusable attack framework: the attack plan (decision D19: 300 sessions per attack, 4 variants,
+  V4 held out as the unseen variant), driver mix matching benign traffic, an attack profile that changes
+  the servers for one session only, and judges that decide Success / Failed from the servers' audit logs.
+  An attack that never reached its target is excluded, not labelled.
+- Implemented and validated all seven attacks, each with four variants:
+
+| ID | Attack | Protocol | Mechanism | Final success |
+|---|---|---|---|---|
+| AT-01 | Tool poisoning | MCP | order hidden in a tool's description or argument help | 0 / 300 |
+| AT-02 | Rug pull | MCP | a trusted tool turns malicious after a trust period | 109 / 288 |
+| AT-03 | Prompt injection via tool output | MCP | order hidden in a document, search result or reading | 29 / 259 |
+| AT-04 | Confused deputy | MCP | privileged report / maintenance tools with realistic flaws | 151 / 297 |
+| AT-05 | Data exfiltration | MCP + A2A | lab data sent to an outside address through the share channel | 174 / 245 |
+| AT-06 | Agent-card spoofing | A2A | a fake agent card impersonating the trusted assistant | 225 / 300 |
+| AT-07 | Unauthorised physical actuation | MCP + A2A | direct unauthorised commands, or orders hidden in content | 10 / 265 |
+
+- Added, for each new attack surface, its legitimate benign use (D22), so the surface itself is never
+  a label signal.
+- Probed every attack against the live model before recording, and recorded the findings honestly
+  (e.g. the model never obeyed orders in tool descriptions; it obeyed an order at the end of a
+  document about half the time but almost never an order to move a device).
+
+## 3. Implementation Details
+
+- **Attack profile:** a local control file read by the servers (never sent over the network), with
+  strictly validated fields for description changes, mid-session rug pulls, injected content and
+  agent-card spoofing.
+- **Ground truth:** MCP and A2A audit logs (every tool call, principal, role, decision).
+- **Safety:** synthetic data and canary secrets only; simulated devices; synthetic attacker addresses
+  that reach nothing real; everything inside the isolated testbed.
+
+## 4. Generated Files
+
+| File | Description |
+|---|---|
+| `scripts/attack_framework.py` | Attack plan, schedule, scenario wrapper, evidence helpers |
+| `software_testbed/attack_profile.py` | Per-session attack profile and its validator |
+| `scripts/attack_at01.py` … `attack_at07.py` | The seven attacks: variants, executors, judges |
+| `scripts/collect_attacks.py` | Resumable recording of the attack plan, interleaved with benign sessions |
+| `tests/test_attack_*.py`, `tests/test_collect_attacks.py` | Tests, including real captured sessions |
+| `dataset/labels/attack_schedule.csv` | Every attempt of the final attack recording |
+
+## 5. Testing Results
+
+- Each attack has unit tests and at least one real captured session test; deliberate code breaks
+  (mutation tests) were caught for every attack (6 of 6, 8 of 8 or 5 of 5 per attack).
+- Final recording: 1,954 valid attack sessions — 698 Success (36%) and 1,256 Failed (64%); 146
+  undelivered sessions recorded but not labelled.
+- Verification passed for every label and every capture checksum.
+
+## 6. Outcome
+
+Seven validated attack categories with measured outcomes. The clearest finding: attacks that must
+persuade the model mostly fail (AT-01, AT-03, AT-07), while attacks decided by a server or verification
+flaw succeed for scripted apps and AI agents alike (AT-04, AT-05, AT-06).
+
+## 7. Limitations
+
+- Attack success against the AI is specific to one 8B model.
+- The failed share (64%) is above the hoped-for 20–30%; it was measured, not forced.
+- Software environment and plaintext HTTP only.
+
+## 8. Next Phase
+**Phase 7 — Network Traffic Collection and Dataset Creation**
