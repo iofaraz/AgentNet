@@ -85,7 +85,7 @@ Agent (laptop or Pi) ──MCP over HTTP──> MCP server on Raspberry Pi ─�
 4. **Never use as model features:** IP addresses, port numbers, tokens, user names, session IDs, outcome or environment.
 5. Tools never return real host details (OS, host name, user name) or real personal data. Everything is synthetic.
 
-**Proposed additions (2026-11-28, from the software side's experience; waiting for the partner's agreement):**
+**Rules 6–9 (asked of the partner on 2026-11-28; no answer was received, so the decision we followed is the rule):**
 
 6. **One setup per dataset.** All sessions of a dataset come from the same setup: the same AI model, the same machine running the model, and the same settings. If the setup changes, earlier runs are excluded (rule 2.9) and redone. *Reason:* a CPU run and a GPU run had 3× different timing.
 7. **Record attacks in small blocks mixed in time with normal sessions,** never all attacks in one sitting. *Reason:* load on shared machines changes during the day, so timing alone could reveal the label.
@@ -187,13 +187,13 @@ Failed attacks are **kept on purpose**: a security system must notice an attempt
 - **Research paper:** `AgentNet-Research-Paper.docx` (6 pages, 7 graphs, written in plain language).
 - **Dataset guide:** [`docs/dataset-guide.md`](docs/dataset-guide.md). **Phase reports 5–7:** [`docs/phase-reports/`](docs/phase-reports/). **Every decision and test:** [`docs/software-worklog.md`](docs/software-worklog.md).
 
-**What's left (not software):** the hardware testbed sessions, the software-vs-hardware comparison, and the partner's confirmation of contract rules 6–9.
+**What's left (not software):** the hardware testbed sessions and the software-vs-hardware comparison.
 
 ## Rules followed during the project
 
 The rules below are the ones the software side actually followed. They are in four groups:
 1. rules **agreed with my partner**;
-2. rules **proposed to my partner, whose answer is still pending**;
+2. questions **asked of my partner that were never answered** — for these, the decision we followed is the rule;
 3. rules **the software side decided** as problems came up;
 4. **working rules** for this project.
 
@@ -216,11 +216,11 @@ The decision numbers (D1, D2 …) point to the full reasoning in [`docs/software
 | D13 | Attacks could be spotted by client type or handshake | Attacks use the **same mix** of scripted and AI sessions, handshakes and timing as normal traffic (both testbeds) |
 | — | General | Failed attacks are kept and labelled `Failed`; broken captures are excluded with a reason, never deleted; success is decided from logs, never assumed; never use IPs, ports, tokens, user names, session IDs, outcome or environment as model features; only harmless outputs (LED, buzzer); never commit secrets |
 
-### R2. Proposed to my partner, answer still pending (28 Nov 2026)
+### R2. Asked my partner, no answer — the decision we followed is the rule (28 Nov 2026)
 
-These four rules came from problems found on the software side. **The software side followed all four.** They stay marked "proposed" in the shared rules until my partner confirms them; after that the contract moves to v1.3.
+These four questions came from problems found on the software side and were sent to my partner. **No answer came back, so the decision we followed became the rule**, and the whole software dataset was built by it. They are also listed as rules 6–9 in the shared rules above.
 
-| # | Proposed rule | Why | What we did |
+| # | Rule (the decision we followed) | Why | How it was applied |
 |---|---|---|---|
 | 6 | **One setup per dataset:** same AI model, same machine, same settings | A CPU run and a GPU run had 3× different timing | The CPU run was excluded; everything was recorded on the lab GPU with fixed settings (D17) |
 | 7 | **Record attacks in small blocks mixed in time with normal sessions** | Shared-GPU load changes during the day, so timing could reveal the label (D18) | Both final recordings alternate attack and normal sessions 25 at a time from start to finish |
