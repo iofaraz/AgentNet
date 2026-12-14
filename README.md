@@ -189,6 +189,74 @@ Failed attacks are **kept on purpose**: a security system must notice an attempt
 
 **What's left (not software):** the hardware testbed sessions, the software-vs-hardware comparison, and the partner's confirmation of contract rules 6–9.
 
+## Rules followed during the project
+
+The rules below are the ones the software side actually followed. They are in four groups:
+1. rules **agreed with my partner**;
+2. rules **proposed to my partner, whose answer is still pending**;
+3. rules **the software side decided** as problems came up;
+4. **working rules** for this project.
+
+The decision numbers (D1, D2 …) point to the full reasoning in [`docs/software-worklog.md`](docs/software-worklog.md), and the binding standard is [`docs/attack-dataset-contract.md`](docs/attack-dataset-contract.md) **v1.2**.
+
+### R1. Agreed with my partner (23 Nov 2026, contract v1.2)
+
+| # | What was asked | Decision we followed |
+|---|---|---|
+| D1 | Software and hardware session IDs could clash, and 3 digits only reach 999 | Add an environment letter and 4 digits: `MCP-S-B0001` (software), `MCP-H-B0001` (hardware). IDs are never reused. |
+| D2 | Benign `attack_id`: `AT-00` or `N/A`? | **`AT-00`** |
+| D3 | Outcome spelling: `Failed` or `Failure`? | **`Failed`** (and `Success`; `N/A` for benign) |
+| D4 | Which transport values are allowed? | `HTTP`, `HTTPS`, `MQTT`, `Serial` (MQTT/Serial for the Raspberry Pi ↔ ESP32 link) |
+| D5 | Which time format? | ISO 8601 local time with UTC offset and milliseconds, e.g. `2026-11-21T15:46:00.123+05:00` |
+| D6 | What to do with the old Phase 2–3 sample captures? | Kept out of the dataset and archived; labels are never guessed |
+| D7 | Git does not store captures; where do backups go? | Shared Google Drive folder; every copy checked against its SHA-256 |
+| D8 | Where to store capture checksums without changing the manifest? | A separate capture log (`dataset/labels/capture_log.csv`); hardware keeps its own simpler log |
+| D11 | Software and hardware must expose the same device tools | Raspberry Pi = gateway running the same MCP server; ESP32 = LED/buzzer/readings; same tool names: `list_devices`, `read_sensor`, `set_led`, `sound_buzzer` |
+| D12 | Attackers could be spotted just by their user or token | Attacks use the **same users and tokens** as normal traffic; no special "attacker" user (both testbeds) |
+| D13 | Attacks could be spotted by client type or handshake | Attacks use the **same mix** of scripted and AI sessions, handshakes and timing as normal traffic (both testbeds) |
+| — | General | Failed attacks are kept and labelled `Failed`; broken captures are excluded with a reason, never deleted; success is decided from logs, never assumed; never use IPs, ports, tokens, user names, session IDs, outcome or environment as model features; only harmless outputs (LED, buzzer); never commit secrets |
+
+### R2. Proposed to my partner, answer still pending (28 Nov 2026)
+
+These four rules came from problems found on the software side. **The software side followed all four.** They stay marked "proposed" in the shared rules until my partner confirms them; after that the contract moves to v1.3.
+
+| # | Proposed rule | Why | What we did |
+|---|---|---|---|
+| 6 | **One setup per dataset:** same AI model, same machine, same settings | A CPU run and a GPU run had 3× different timing | The CPU run was excluded; everything was recorded on the lab GPU with fixed settings (D17) |
+| 7 | **Record attacks in small blocks mixed in time with normal sessions** | Shared-GPU load changes during the day, so timing could reveal the label (D18) | Both final recordings alternate attack and normal sessions 25 at a time from start to finish |
+| 8 | **Keep one variant of every attack unseen (V4); split train/test by run** | To test detection of new attacks, without leaks between train and test | V4 is used only for testing; no run is in both train and test (D19) |
+| 9 | **An attack that never reached its target is excluded, not labelled** | Labelling it "Attack / Failed" would be a guess | 146 such sessions are recorded with their reason but left out of the labelled data |
+
+### R3. Decided on the software side (as problems came up)
+
+| # | Problem | Decision |
+|---|---|---|
+| D9 | A demo tool leaked the real computer's details into captures | Removed; all tool output is synthetic |
+| D10 | Demo sessions were all identical in size | Not used; realistic variety built in (Part 3) |
+| D14, D15 | Mixed traffic legs and fixed addresses could mislead features | Features are counted per protocol leg; raw IPs and ports are never features |
+| D16 | The small AI model (3B) almost never did multi-step tasks | Switched to llama3.1 8B; about 40% of tasks are multi-step; the pilot run was excluded |
+| D17 | The laptop CPU was too slow | Lab GPU through an SSH tunnel; machine addresses and user names are kept out of the repo |
+| D19 | How big the attack plan should be | 300 sessions per attack, 4 variants × 75, recorded in runs of 25 |
+| D20 | Should the confused deputy (AT-04) use A2A? | Kept MCP-only, as the contract says; the deputy is a privileged MCP tool |
+| D21 | Normal servers never changed, so a poisoned tool list stood out by size alone | Every session gets its own legitimate wording of tools, agent card and documents; earlier runs excluded |
+| D22 | Some attacks need features normal traffic never used | Every attack feature is also used normally (e.g. sharing reports internally); all attacks were built before the final recording |
+| D23 | The AI never obeyed orders in tool descriptions | AT-01 kept as defined; recorded honestly as mostly failed attempts |
+| — | Retrying an undelivered attack would replay the same session (same seed) | Recorded once as "undelivered", never retried |
+| — | The normal recording was about to reuse an excluded run name | Renamed to `S-BENIGN6` with fresh seeds, so no data is silently dropped |
+| — | Keyword features did not work on reworded attacks | The best detector uses clues about session behaviour; site-policy clues are reported separately |
+| — | Encrypted traffic needed a fair comparison | HTTPS recording with the same seeds, the lab's own certificate (properly checked), keys never committed |
+| — | Release tables vs. captures | Release tables (~3.5 MB) are kept in git; captures stay on Google Drive (my decision, 4 Dec 2026) |
+| — | Shared rule 7.1 says "never push directly to `main`" | On 14 Dec 2026 I chose to merge `software-dataset` into `main` directly, once the software part was complete |
+
+### R4. Working rules for this project
+
+- **Ask before every push.** Nothing went to GitHub without my OK.
+- **No AI attribution** in commits or pull requests.
+- **No machine details in the repo:** lab PC address, user names and the tunnel port are placeholders only.
+- **README and research paper updated after every step.**
+- **Tests before every recording,** plus deliberate "break the code" (mutation) tests for each attack.
+- **Long recordings run to the end:** stop only when told, and resume without loss.
+
 ## A. The project in simple words
 
 ### What is AgentNet?
