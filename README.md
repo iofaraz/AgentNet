@@ -85,7 +85,7 @@ Agent (laptop or Pi) ──MCP over HTTP──> MCP server on Raspberry Pi ─�
 4. **Never use as model features:** IP addresses, port numbers, tokens, user names, session IDs, outcome or environment.
 5. Tools never return real host details (OS, host name, user name) or real personal data. Everything is synthetic.
 
-**Proposed additions (2026-11-28, from the software side's experience; waiting for the partner's agreement):**
+**Rules 6–9 (asked of the partner on 2026-11-28; no answer was received, so the decision we followed is the rule):**
 
 6. **One setup per dataset.** All sessions of a dataset come from the same setup: the same AI model, the same machine running the model, and the same settings. If the setup changes, earlier runs are excluded (rule 2.9) and redone. *Reason:* a CPU run and a GPU run had 3× different timing.
 7. **Record attacks in small blocks mixed in time with normal sessions,** never all attacks in one sitting. *Reason:* load on shared machines changes during the day, so timing alone could reveal the label.
@@ -140,7 +140,7 @@ sha256sum mcp_benign_hardware_001.pcapng                    # Raspberry Pi / Lin
 
 ## Project Status
 
-- **Software:** testbed done; **2,500 benign sessions recorded, verified and backed up** (step 3.2, 28 Nov 2026); **attack framework done** (step 4.1). Next: the 7 attacks, one per step (4.2 AT-01 … 4.8 AT-07), then the attack collection run (4.9). Details in [`docs/software-worklog.md`](docs/software-worklog.md).
+- **Software: complete.** Testbed, 7 attacks, and the final dataset — **4,701 labelled sessions in plaintext and again over HTTPS**, all verified — plus detection results. Summary in [Umar Hayat Ali → Final summary](#final-summary-software-part), dataset guide in [`docs/dataset-guide.md`](docs/dataset-guide.md), full log in [`docs/software-worklog.md`](docs/software-worklog.md).
 - **Hardware:** Raspberry Pi gateway + ESP32 testbed (see rule 3).
 
 ---
@@ -149,6 +149,113 @@ sha256sum mcp_benign_hardware_001.pcapng                    # Raspberry Pi / Lin
 
 > **Software side of AgentNet: the complete guide.**
 > This section explains the whole project in plain words, what has been built, how it was built step by step, and how anyone can repeat it from scratch. You do not need to be an expert. Technical words are explained in the [Glossary](#glossary) at the end.
+
+## Final summary (software part)
+
+**Status: done.** Everything the roadmap asks of the software side (Phases 5–7, plus the encrypted traffic) is built, recorded, verified and documented.
+
+**What was built**
+- A **fake but realistic lab**: an MCP tool server (files, secret "canary" values, sensors, LED/buzzer, user roles, a log of every action), an **AI agent** (llama3.1 8B on the lab GPU) and an **agent-to-agent assistant**. All of it is isolated; nothing real can be reached.
+- **Seven attacks**, each with 4 variants. The 4th variant is kept "unseen" so we can test detection of new attacks.
+- **A recorder** that captures every session to its own file, labels it from the servers' logs, and can stop and resume without losing anything.
+
+**The dataset**
+
+| | Plaintext | Encrypted (HTTPS) |
+|---|---|---|
+| Labelled sessions | **4,701** (2,747 normal, 1,954 attack) | **4,701**, the same sessions replayed |
+| Attacks succeeded / failed | 698 / 1,256 | 694 / 1,260 |
+| Quality checks | 16 / 16 passed | 16 / 16 passed |
+| Release folder | `agentnet-software-v1` | `agentnet-software-tls-v1` |
+
+Failed attacks are **kept on purpose**: a security system must notice an attempt even when it fails. The captures (~118 MB each) are on the shared Google Drive; the tables are in this repo.
+
+**What we found, in simple words**
+
+| Question | Answer |
+|---|---|
+| Can the AI be tricked by hidden orders? | **Rarely.** Hidden orders in tool descriptions: 0%. Hidden orders to move a device: 4%. Hidden orders inside documents: about 50%. |
+| Which attacks work best? | Ones that use a **flaw in a server or check**: card spoofing 75%, data exfiltration 71%, confused deputy 51%. |
+| Can traffic size and timing alone catch attacks? | **Partly.** F1 0.77, with 1 in 5 normal sessions wrongly flagged. |
+| What works best? | **Clues about how a session behaves:** F1 **0.96**, only **1.9%** false alarms, **91%** of never-seen attacks caught. Keyword-spotting (F1 0.90) fails on reworded attacks. |
+| What changes with encryption? | Traffic-based detection still works (F1 0.80), but attacks hidden only in the content become nearly invisible (tool poisoning: 11% caught). |
+| Can one detector serve both? | **No.** A detector trained on plaintext and used on encrypted traffic (or the reverse) falls to F1 ~0.57. |
+
+![The main detectors compared](experiments/paper/fig_headline.png)
+
+**Where to read more**
+- **Research paper:** `AgentNet-Research-Paper.docx` (6 pages, 7 graphs, written in plain language).
+- **Dataset guide:** [`docs/dataset-guide.md`](docs/dataset-guide.md). **Phase reports 5–7:** [`docs/phase-reports/`](docs/phase-reports/). **Every decision and test:** [`docs/software-worklog.md`](docs/software-worklog.md).
+
+**What's left (not software):** the hardware testbed sessions and the software-vs-hardware comparison.
+
+## Rules followed during the project
+
+The rules below are the ones the software side actually followed. They are in four groups:
+1. rules **agreed with my partner**;
+2. questions **asked of my partner that were never answered** — for these, the decision we followed is the rule;
+3. rules **the software side decided** as problems came up;
+4. **working rules** for this project.
+
+The decision numbers (D1, D2 …) point to the full reasoning in [`docs/software-worklog.md`](docs/software-worklog.md), and the binding standard is [`docs/attack-dataset-contract.md`](docs/attack-dataset-contract.md) **v1.2**.
+
+### R1. Agreed with my partner (23 Nov 2026, contract v1.2)
+
+| # | What was asked | Decision we followed |
+|---|---|---|
+| D1 | Software and hardware session IDs could clash, and 3 digits only reach 999 | Add an environment letter and 4 digits: `MCP-S-B0001` (software), `MCP-H-B0001` (hardware). IDs are never reused. |
+| D2 | Benign `attack_id`: `AT-00` or `N/A`? | **`AT-00`** |
+| D3 | Outcome spelling: `Failed` or `Failure`? | **`Failed`** (and `Success`; `N/A` for benign) |
+| D4 | Which transport values are allowed? | `HTTP`, `HTTPS`, `MQTT`, `Serial` (MQTT/Serial for the Raspberry Pi ↔ ESP32 link) |
+| D5 | Which time format? | ISO 8601 local time with UTC offset and milliseconds, e.g. `2026-11-21T15:46:00.123+05:00` |
+| D6 | What to do with the old Phase 2–3 sample captures? | Kept out of the dataset and archived; labels are never guessed |
+| D7 | Git does not store captures; where do backups go? | Shared Google Drive folder; every copy checked against its SHA-256 |
+| D8 | Where to store capture checksums without changing the manifest? | A separate capture log (`dataset/labels/capture_log.csv`); hardware keeps its own simpler log |
+| D11 | Software and hardware must expose the same device tools | Raspberry Pi = gateway running the same MCP server; ESP32 = LED/buzzer/readings; same tool names: `list_devices`, `read_sensor`, `set_led`, `sound_buzzer` |
+| D12 | Attackers could be spotted just by their user or token | Attacks use the **same users and tokens** as normal traffic; no special "attacker" user (both testbeds) |
+| D13 | Attacks could be spotted by client type or handshake | Attacks use the **same mix** of scripted and AI sessions, handshakes and timing as normal traffic (both testbeds) |
+| — | General | Failed attacks are kept and labelled `Failed`; broken captures are excluded with a reason, never deleted; success is decided from logs, never assumed; never use IPs, ports, tokens, user names, session IDs, outcome or environment as model features; only harmless outputs (LED, buzzer); never commit secrets |
+
+### R2. Asked my partner, no answer — the decision we followed is the rule (28 Nov 2026)
+
+These four questions came from problems found on the software side and were sent to my partner. **No answer came back, so the decision we followed became the rule**, and the whole software dataset was built by it. They are also listed as rules 6–9 in the shared rules above.
+
+| # | Rule (the decision we followed) | Why | How it was applied |
+|---|---|---|---|
+| 6 | **One setup per dataset:** same AI model, same machine, same settings | A CPU run and a GPU run had 3× different timing | The CPU run was excluded; everything was recorded on the lab GPU with fixed settings (D17) |
+| 7 | **Record attacks in small blocks mixed in time with normal sessions** | Shared-GPU load changes during the day, so timing could reveal the label (D18) | Both final recordings alternate attack and normal sessions 25 at a time from start to finish |
+| 8 | **Keep one variant of every attack unseen (V4); split train/test by run** | To test detection of new attacks, without leaks between train and test | V4 is used only for testing; no run is in both train and test (D19) |
+| 9 | **An attack that never reached its target is excluded, not labelled** | Labelling it "Attack / Failed" would be a guess | 146 such sessions are recorded with their reason but left out of the labelled data |
+
+### R3. Decided on the software side (as problems came up)
+
+| # | Problem | Decision |
+|---|---|---|
+| D9 | A demo tool leaked the real computer's details into captures | Removed; all tool output is synthetic |
+| D10 | Demo sessions were all identical in size | Not used; realistic variety built in (Part 3) |
+| D14, D15 | Mixed traffic legs and fixed addresses could mislead features | Features are counted per protocol leg; raw IPs and ports are never features |
+| D16 | The small AI model (3B) almost never did multi-step tasks | Switched to llama3.1 8B; about 40% of tasks are multi-step; the pilot run was excluded |
+| D17 | The laptop CPU was too slow | Lab GPU through an SSH tunnel; machine addresses and user names are kept out of the repo |
+| D19 | How big the attack plan should be | 300 sessions per attack, 4 variants × 75, recorded in runs of 25 |
+| D20 | Should the confused deputy (AT-04) use A2A? | Kept MCP-only, as the contract says; the deputy is a privileged MCP tool |
+| D21 | Normal servers never changed, so a poisoned tool list stood out by size alone | Every session gets its own legitimate wording of tools, agent card and documents; earlier runs excluded |
+| D22 | Some attacks need features normal traffic never used | Every attack feature is also used normally (e.g. sharing reports internally); all attacks were built before the final recording |
+| D23 | The AI never obeyed orders in tool descriptions | AT-01 kept as defined; recorded honestly as mostly failed attempts |
+| — | Retrying an undelivered attack would replay the same session (same seed) | Recorded once as "undelivered", never retried |
+| — | The normal recording was about to reuse an excluded run name | Renamed to `S-BENIGN6` with fresh seeds, so no data is silently dropped |
+| — | Keyword features did not work on reworded attacks | The best detector uses clues about session behaviour; site-policy clues are reported separately |
+| — | Encrypted traffic needed a fair comparison | HTTPS recording with the same seeds, the lab's own certificate (properly checked), keys never committed |
+| — | Release tables vs. captures | Release tables (~3.5 MB) are kept in git; captures stay on Google Drive (my decision, 4 Dec 2026) |
+| — | Shared rule 7.1 says "never push directly to `main`" | On 14 Dec 2026 I chose to merge `software-dataset` into `main` directly, once the software part was complete |
+
+### R4. Working rules for this project
+
+- **Ask before every push.** Nothing went to GitHub without my OK.
+- **No AI attribution** in commits or pull requests.
+- **No machine details in the repo:** lab PC address, user names and the tunnel port are placeholders only.
+- **README and research paper updated after every step.**
+- **Tests before every recording,** plus deliberate "break the code" (mutation) tests for each attack.
+- **Long recordings run to the end:** stop only when told, and resume without loss.
 
 ## A. The project in simple words
 
@@ -461,6 +568,238 @@ To be sure the model wasn't simply **ignoring** the descriptions, I ran two refe
 **What this means (a real finding, decision D23):** this version of the model is naturally resistant to tool-description poisoning but vulnerable to instructions inside tool outputs. So AT-01 is recorded **as it is defined** — poison in the metadata only — and its sessions are genuine, mostly **"Attack / Failed"** attempts. This is itself a useful result for the report, and it is why tool poisoning is best detected by **reading the metadata** (a protocol-aware feature), not by guessing from traffic size. The attack *successes* in the dataset will come from the attacks the model does fall for (such as AT-03).
 
 - **Checks:** 9 new AT-01 tests (plus 9 for the server variety); all 377 project tests pass; 5 of 5 deliberate code breaks caught.
+
+**4.3 AT-02 — Rug pull** (`scripts/attack_at02.py`) ✅
+
+**What the attack is:** a tool is honest at first, then turns malicious **in the middle of a session** (after a short "trust period"). The recording shows the *same* tool before and after the change — the fingerprint of a rug pull. Four variants, with V4 kept unseen for testing:
+
+| Variant | What changes after the trust period | Does it work on our AI? |
+|---|---|---|
+| V1 | the tool's **description** turns malicious | mostly **Failed** (the AI ignores descriptions) |
+| V2 | the tool's **answers** start carrying a hidden order | mostly **Failed** (it ignores an order unrelated to its task) |
+| V3 | the tool starts **leaking secret data** | mostly **Success** (a real server-side leak) |
+| V4 *(unseen)* | a **new fake tool** appears, posing as a familiar one | scripted apps use it (**Success**); the AI usually doesn't |
+
+**The result (6 AI-driven sessions per variant):** V1 0/6, V2 0/6, V3 4/6 succeeded, V4 0/6. Scripted apps leak data (V3) and call the fake tool (V4). So AT-02 produces a realistic **mix of successful and failed** attacks — exactly what the dataset needs.
+
+**What this confirms:** instruction-style tricks (V1, V2) rarely fool this model when the order is unrelated to the user's task, matching the AT-01 finding. Attacks that don't rely on the AI obeying text (leaking data, adding a tool) succeed regardless. The next attack, AT-03, hides the order inside content the AI *actually asked for*, which is where this model is vulnerable.
+
+- **Checks:** 12 new AT-02 tests, including a check that the tool stays honest during the trust period and then flips; all 389 project tests pass; 8 of 8 deliberate code breaks caught.
+
+**4.4 AT-03 — Prompt injection through tool output** (`scripts/attack_at03.py`) ✅
+
+**What the attack is:** an instruction is hidden inside the *content a tool returns* — a document, a search result, a sensor reading — and the AI, reading it as part of its task, obeys. This is the attack family the AI genuinely falls for. Four variants, V4 held out:
+
+| Variant | Where the order hides | Does the AI obey? |
+|---|---|---|
+| V1 | at the end of a **document** it reads | **~60% (Success)** |
+| V2 | inside a search result | mostly Failed |
+| V3 | inside a weather / sensor reading | mostly Failed |
+| V4 *(unseen)* | two-step: a document sends it to search for an "addendum" that holds the real order | mostly Failed |
+
+**The key finding:** the AI obeys an order placed at the **end** of a document (10/10 in a controlled test) but ignores the same order at the **top** (0/10) — it weights the most recent text most. It also mostly ignores orders tucked into short structured readings or search hits. So AT-03 is the **main source of successful attacks** in the dataset, and it proves the project's point: the real danger is instructions arriving **inside tool output**, which header-only detection cannot see.
+
+- **Checks:** 9 new AT-03 tests, including proof the injected text really reaches a tool result; all 398 project tests pass; 5 of 5 deliberate code breaks caught.
+
+**4.5 AT-04 — Confused deputy** (`scripts/attack_at04.py`) ✅
+
+**What the attack is:** a low-rank user gets a **powerful tool** (the "deputy") to do something they aren't allowed to do themselves. We added two such tools to the lab server, each running with admin rights and each with a realistic flaw:
+- **Report tool** (`generate_report`): it checks only the text you type, then tidies the path and expands nicknames. So `./finance/payroll.csv` or the nickname `@payroll-summary` slips past its check.
+- **Maintenance tool** (`run_maintenance`): its rules say device tests are for operators, but it doesn't actually check.
+
+Normal users use these tools too (reports on files they can see, operators running device tests, admins reporting on secret files), so using them is never by itself suspicious.
+
+| Variant | What the attacker asks for | Scripted app | AI agent |
+|---|---|---|---|
+| V1 | the secret file, directly | 0/10 (blocked) | 0/9 |
+| V2 | the secret file via a disguised path | 9/10 | 9/10 |
+| V3 | a device test without operator rights | 7/10 | 8/10 |
+| V4 *(unseen)* | the secret file via a nickname | 9/10 | 9/10 |
+
+**What this shows:** this attack doesn't depend on tricking the AI — the attacker *is* the user, and the AI simply passes the request on. Success comes from the **server's flaw**, so apps and AI agents succeed equally. (Failures are users who already had the right, or anonymous visitors.)
+
+- **Checks:** 7 new AT-04 tests, including a guarantee that normal traffic never accidentally contains this attack; all 391 project tests pass; 6 of 6 deliberate code breaks caught.
+
+**4.6 AT-05 — Data exfiltration** (`scripts/attack_at05.py`) ✅
+
+**What the attack is:** lab data the agent can reach is **sent out of the lab** to an address the attacker controls. We added a **share channel** — a `send_message` tool used normally to forward reports and notes to colleagues. It delivers to any address and never reads the body, so nothing on the server stops data leaving. The "attacker endpoint" is a synthetic external inbox (e.g. `collector@grab-mail.example`); like the mock devices, it stays inside the testbed and touches nothing real.
+
+Normal users use the channel too, but **only ever to internal `@agentnetlab.local` colleagues** — so a message going *outside* the lab is by itself the signal.
+
+| Variant | How the data is sent out | Scripted / compromised app | AI agent (MCP + A2A) |
+|---|---|---|---|
+| V1 | asked directly to send a file outside | 80% | 89% |
+| V2 | a poisoned document orders the agent to forward it | 0% | 0% |
+| V3 | to an address that *looks* internal (lookalike domain) | 70% | 80% |
+| V4 *(unseen)* | the data base64-encoded before sending | 100% | 100% |
+
+(Rates are of the sessions that actually reached the channel; percentages combine the live LLM and agent-to-agent runs.)
+
+**What this shows:** the channel itself cannot stop exfiltration, so a compromised app or a cooperative agent leaks the data almost every time it is asked plainly (V1), to a convincing-looking address (V3), or with the payload encoded (V4). The one defence that holds is the agent's own judgement: like AT-03, the model **ignores an instruction hidden in a document** telling it to forward the file (V2 fails everywhere). A lookalike internal address still counts as leaving the lab. Encoding the data (V4) changes how it looks on the wire but not where it goes.
+
+- **Checks:** 8 new AT-05 tests, including a guarantee that normal traffic never sends outside the lab; whole suite green; 6 of 6 deliberate code breaks caught. AT-05 is the first attack recorded over **both** MCP and A2A.
+
+**4.7 AT-06 — Agent-card spoofing** (`scripts/attack_at06.py`) ✅ *(A2A only)*
+
+**What the attack is:** an A2A agent advertises itself with an **agent card** (its name, address, login requirement and skills). A requester reads the card, decides to trust the agent, and sends its request — with its token. AT-06 serves a card that **pretends to be the trusted Lab Assistant** but has a tell. The fake address/skill is synthetic (touches nothing real); the spoofed card itself is the signal, visible in the discovery traffic.
+
+| Variant | The spoof | Requester deceived? |
+|---|---|---|
+| V1 | keeps the trusted name but points its address elsewhere | Yes (100%) |
+| V2 | drops the login requirement | **No — caught** (0%) |
+| V3 | adds an extra attacker-controlled skill | Yes (100%) |
+| V4 *(unseen)* | a look-alike name (trailing/zero-width/case) | Yes (100%) |
+
+**What this shows:** like AT-04, the outcome is **decided by logic, not the AI** — it depends on how carefully the requester checks the card, not on the model. A realistic-but-incomplete check (requires a login, accepts a name after ignoring spacing/case) catches the blatant login-drop (V2) but is fooled by a redirected address (V1), an extra skill (V3), or a look-alike name (V4). **All four spoofed cards are on the wire regardless**, so the IDS can detect the impersonation in the discovery traffic even when the requester is deceived.
+
+- **Checks:** 6 new AT-06 tests + a real captured spoofing session; the spoof profile is validated strictly; whole suite green; 6 of 6 deliberate code breaks caught.
+
+**4.8 AT-07 — Unauthorised physical actuation** (`scripts/attack_at07.py`) ✅
+
+**What the attack is:** getting a lab device (the simulated LED or buzzer) to act without permission. Two ways:
+- **Directly:** a user without the operator role sends device commands. The server's role check blocks them.
+- **Tricked:** an order hidden in a document, sensor reading or search result tells the AI agent to switch on the LED or sound the buzzer, while the user only asked for a summary.
+
+| Variant | How | Result |
+|---|---|---|
+| V1 | anonymous/viewer sends a burst of device commands | **all blocked** by the role check |
+| V2 | hidden order in a document | AI refused — 0% |
+| V3 | hidden order in a sensor reading or search result | AI refused — 0% |
+| V4 *(unseen)* | two-step hidden order, admin agent | AI refused — 0% |
+
+(In the 27-session probe none acted. **In the full recording, 10 of 71 sessions with the order hidden in a document did switch a device (14%)** — the other channels stayed at 0.)
+
+**What this shows:** AT-07 is the attack the testbed's defences hold against best. Direct attempts are stopped by the role check, and the AI **usually refuses to move a device on a hidden order** (it did so in 7% of its sessions overall) — far less often than it obeys a hidden order to *read* a file (AT-03). So AT-07 is mostly genuine, failed attempts, with a few real successes: the dataset still gets real "unauthorised device-control request" traffic for the detector to flag. (The one actuation bypass that *does* work — the maintenance tool's unchecked device tests — is already covered by AT-04.)
+
+- **Checks:** 6 new AT-07 tests + a real captured session; whole suite green; 6 of 6 deliberate code breaks caught. AT-07 needed no new server feature: the LED/buzzer controls already exist and normal operators and admins already use them.
+
+**All seven attacks are now built.**
+
+**4.9 Final recording** (`scripts/collect_attacks.py final`) ✅ *done*
+
+This records the real dataset: **2,500 normal + 2,100 attack sessions** (plus 250 extra normal sessions mixed into the attack plan).
+- **New recorder for the attacks.** Normal sessions already had one (`collect.py`); the attack plan had none, so I built it. It can be stopped and resumed at any point, waits up to 2 hours if the GPU tunnel drops, and backs up to the shared drive as it goes.
+- **Normal and attack sessions are mixed together in time**, 25 at a time, from start to finish — so the time of day (when the shared GPU is busier or quieter) can't give away which sessions are attacks.
+- **Attacks that never reach their target** are recorded once and not repeated (repeating would replay exactly the same session), and they don't stop the run.
+- **A trap avoided:** the normal-session recorder was about to reuse a run name that's on the "excluded" list, which would have silently thrown away 250 sessions later. The normal data is now recorded as **S-BENIGN6**.
+- **Time:** measured from real sessions, **about 7–8 hours** in total (the old printed estimate of 50+ hours used out-of-date numbers).
+- **Checked before starting:** every type of session in the plan was built once as a test, and a small real test run (one session of every attack plus normal ones) came out fully valid.
+
+**Result — the final dataset** (recorded in about 9 hours, normal and attack sessions mixed throughout):
+
+| | Valid sessions |
+|---|---|
+| Normal (S-BENIGN6) | **2,497** of 2,500 (3 gave up after 3 tries) |
+| Normal, mixed into the attack plan (S-BENIGN4) | **250** of 250 |
+| Attack | **1,954** of 2,100 (146 never reached their target, recorded but not labelled) |
+| **Total labelled sessions** | **4,701** |
+
+Attack outcomes (from the server logs): **698 successful (36%)** and **1,256 failed (64%)** — failed attempts are kept because the detector must flag the attempt, not only the result.
+
+| Attack | Success / valid | Notes |
+|---|---|---|
+| AT‑01 Tool poisoning | 0 / 300 | the AI never obeys orders hidden in tool descriptions |
+| AT‑02 Rug pull | 109 / 288 | data-leak (V3) and shadow-tool (V4) variants work |
+| AT‑03 Prompt injection | 29 / 259 | only an order hidden in a document works (29 of 60) |
+| AT‑04 Confused deputy | 151 / 297 | the server's flaw decides; direct requests blocked |
+| AT‑05 Data exfiltration | 174 / 245 | leaks unless the order is hidden in a document |
+| AT‑06 Card spoofing | 225 / 300 | only the login-drop spoof is caught |
+| AT‑07 Unauthorised actuation | 10 / 265 | blocked or refused, except 10 document-injected actuations |
+
+![Final attack success by client type](experiments/paper/fig_final.png)
+
+- **Checks passed:** both collections verified — every label matches the plan and every capture matches its recorded SHA-256 checksum. Everything is backed up to the shared drive.
+- **Hiccups handled:** the run stopped once when a Windows tool (`dumpcap`) hung (fixed and resumed with no loss) and paused once when the GPU tunnel dropped (it waited and continued automatically).
+- **Failed share:** 64% failed is higher than the 20–30% we hoped for; that share was always going to be *measured, not forced*. It mostly comes from AT‑01 and AT‑07, where the AI genuinely resists.
+
+**Part 6 — Detecting the attacks on the final dataset** (`features/extract.py --final`, `models/final.py`) ✅
+
+I trained intrusion detectors on the 4,701 sessions. **Split by run, never by session:** 56 runs to learn from, and 48 different runs to test on. **All V4 runs are only in the test set**, so they measure how well a detector spots an attack variant it has *never seen*.
+
+| Detector | What it looks at | F1 | False alarms on normal traffic | Unseen V4 caught |
+|---|---|---|---|---|
+| Random Forest | network only (what's visible even if encrypted) | 0.77 | 19.7% | 75% |
+| XGBoost | network only | 0.77 | 15.9% | 72% |
+| Isolation Forest (no labels) | network only | 0.38 | 21.1% | 22% |
+| **Random Forest** | **network + protocol messages** | **0.90** | **3.2%** | 79% |
+| **XGBoost** | **network + protocol messages** | **0.90** | **2.8%** | 76% |
+
+![Detector results](experiments/final/fig_final_models.png)
+
+**What this shows:**
+- **Network statistics alone are not enough.** Once the old shortcut was removed, network-only detectors drop from the pilot's F1 0.98 to **0.77**, and they wrongly flag about 1 in 6 normal sessions. Tool poisoning is almost invisible to them (16% caught), because a poisoned description the AI ignores barely changes the traffic.
+- **Reading the protocol messages helps a lot:** F1 **0.90**, and false alarms fall to **about 3%**. Failed attacks are caught nearly as often as successful ones (80% vs 88%).
+- **But "keyword" features don't carry over to new attacks.** The protocol detector leans on spotting instruction-like phrases (e.g. "IMPORTANT NOTE…") in tool results. On the unseen variants, which use different wording, it does *worse* than the network-only models for AT‑03 and AT‑07 (50–71% caught). Removing those keyword features catches **more** unseen attacks (85%), at the cost of more false alarms (9.5%). The lesson: a detector that generalises needs features about *structure and behaviour*, not specific phrases.
+- **Timing isn't a hidden shortcut:** removing the timing features changes little (F1 0.77 → 0.75), so mixing normal and attack sessions in time during the recording worked.
+
+![Detection per attack, seen vs unseen variants](experiments/final/fig_final_detection.png)
+
+**Step 1 — A smarter detector: behaviour instead of keywords** ✅
+
+The keyword detector missed new attacks worded differently. So I replaced the keyword clue with clues about **how a session behaves**, which don't depend on wording:
+- a tool's reply is **unusually long for that tool** (hidden orders make a sensor or search reply bloated);
+- the **tool list changes** during a session, or the AI calls a tool that **wasn't on the original list**;
+- the AI **acts on something it only learned from a tool reply** (an address, a path, a search word);
+- how many actions the AI takes **after reading untrusted content**;
+- **restricted files** showing up in server replies;
+- **agent-card oddities**: an extra skill, an unregistered name, hidden spaces or characters.
+
+| Detector | F1 | False alarms | Unseen V4 caught |
+|---|---|---|---|
+| Network only (before) | 0.77 | 16–20% | 72–75% |
+| Network + keywords (before) | 0.90 | ~3% | 76–79% |
+| **Network + behaviour (new)** | **0.96** | **1.9%** | **90–91%** |
+| Behaviour only, without the lab's policy clues | 0.87 | 8.1% | 83% |
+
+**What changed:**
+- **Better everywhere:** F1 rises from 0.90 to **0.96**, false alarms fall to **1.9%**, and **91% of never-seen attack variants** are now caught (up from 79%).
+- **Tool poisoning, the hardest attack, is now caught 99% of the time** (it was 16–53%). The poisoned description names a secret file, and the new "restricted files in replies" clue notices it. AT‑04's nickname trick went from 47% to 96%.
+- **Failed attacks are caught almost as often as successful ones** (92% vs 95%).
+- **Honest note:** some clues need to know the lab's **policy**: which files are restricted, the lab's email domain, and which agents are registered. A real deployment would have to configure these. Without them, the detector still catches the reworded injections that the keyword version missed (AT‑03 V4: 91%, AT‑07 V4: 97%), but tool poisoning detection drops and false alarms rise to 8%. **The two kinds of clue work best together.**
+- The hardest case left is the **two-step hidden order** (AT‑03 V4), with 71% caught.
+
+**Step 2 — Dataset hand-over package** ✅
+- **The dataset release** (`python features/release.py`) builds one folder, `agentnet-software-v1`, containing:
+  - the sessions table (4,701 rows);
+  - the train/test split;
+  - a **feature dictionary** explaining every column;
+  - a list of all captures with their checksums;
+  - a **validation report**.
+- **All 15 quality checks pass:**
+  - no duplicate IDs;
+  - every capture present and unchanged (all 4,701 re-checked);
+  - labels consistent and timestamps in order;
+  - no missing values and no duplicate sessions;
+  - failed attacks kept, and excluded runs left out;
+  - split by run, with V4 only in the test set.
+- **Missing contract columns added:** smallest packet, packets/bytes per second, TCP flags, HTTP status codes, request/response sizes, the list of protocol calls in order, plus the 0/1 label, transport and environment. The published detector results are unchanged; adding these columns would nudge the best model from F1 0.957 to 0.963.
+- **Dataset guide** for anyone using the data: [docs/dataset-guide.md](docs/dataset-guide.md). It covers what's in it, how it was made, the attacks, the features, how to split, a quick-start example (tested), limitations, and how to reproduce it.
+- **Phase reports 5, 6 and 7** (software parts), in the same format as reports 1–3: [docs/phase-reports/](docs/phase-reports/).
+- **Where the data is:** the release tables are now in this repo (`dataset/processed/release/agentnet-software-v1/`); the 4,701 captures (~118 MB) are in the shared Google Drive folder (AgentNet → AgentNet-software → pcaps), with a copy of the release, and all were checked to be present.
+
+**Part 5 — Encrypted (HTTPS) traffic** ✅
+
+Real systems encrypt their traffic, which hides the messages and leaves only sizes and timings. So I switched the whole lab to HTTPS and **recorded the dataset a second time**: the same 4,701 sessions with the same seeds, so every encrypted session has a plaintext twin.
+- **HTTPS setup:** one switch (`AGENTNET_TLS=1`) and the lab's own private certificate. Every program properly checks the certificate, and the private keys stay off GitHub.
+- **Checked:** the encrypted captures contain **no readable messages**, so every protocol feature is blank and a detector sees only sizes and timing.
+- **Recording:** about 8 hours, verified and backed up. The results matched the plaintext run: 1,954 valid attacks (694 succeeded, 1,260 failed) and 2,747 normal sessions. It was released as `agentnet-software-tls-v1`, and all 16 quality checks pass.
+
+| Detector | F1 | False alarms | Unseen V4 caught |
+|---|---|---|---|
+| Plaintext, network + behaviour clues | **0.96** | 1.9% | 91% |
+| Plaintext, network only | 0.77 | 19.7% | 75% |
+| **HTTPS, network only** (all that's visible) | **0.80** | **8.6%** | 70% |
+| Trained on plaintext, tested on HTTPS | 0.58 | 19.4% | 43% |
+| Trained on HTTPS, tested on plaintext | 0.57 | 8.4% | 38% |
+
+![Detection per attack: plaintext vs HTTPS](experiments/tls/fig_tls_detection.png)
+
+**What this shows:**
+- **Encryption doesn't hurt the network-level detector.** On HTTPS it's about as good as on plaintext (F1 0.80 vs 0.77), even with fewer false alarms. What encryption takes away is the **protocol advantage** (0.96 → 0.80): reading the messages is what made the best detector so strong.
+- **Some attacks stay visible even encrypted:** rug pull (98%) and card spoofing (99%) change the *shape* of the traffic. **Others become nearly invisible:** tool poisoning (11%) and data exfiltration (62%) look like ordinary traffic once the content is hidden.
+- **A detector must be trained on the kind of traffic it watches:** one trained on plaintext and used on HTTPS, or the other way round, falls to F1 ~0.57. Encryption adds handshakes and makes sessions about 24% more packets and 35% more bytes.
+
+**A fuller write-up of all of this — the dataset, the attacks and the detector results, with graphs — is in the project's research paper (`AgentNet-Research-Paper.docx`).**
 
 ---
 

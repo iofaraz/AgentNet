@@ -29,3 +29,8 @@ traffic/pcaps/*
 # OS
 .DS_Store
 Thumbs.db
+# The released dataset tables are versioned (captures stay on the shared drive)
+!dataset/processed/release/
+
+# Testbed TLS keys and certificates (generated locally, never committed)
+software_testbed/tls/
