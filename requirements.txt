@@ -39,3 +39,7 @@ seaborn
 # Testing
 pytest
 pytest-asyncio
+
+# Lab monitor web application
+fastapi
+uvicorn[standard]
