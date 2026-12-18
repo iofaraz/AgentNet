@@ -86,3 +86,12 @@ The next-phase tooling is now implemented:
 - The largest preliminary shifts are in packet-size and workflow features. These are descriptive
   domain differences and cannot establish attack detection, generalization, or causation with this
   sample size.
+
+## Cross-environment model evaluation status
+
+`scripts/evaluate_hardware_models.py` is implemented as a no-fit evaluator. It accepts serialized
+software-trained estimators, verifies their declared numeric feature names, scores every hardware
+row, and reports results grouped by collection run. The repository currently contains no serialized
+estimators—only historical metrics and figures—so its executed result is **blocked**, not a model
+score. Supplying an approved model artifact is required before hardware false-positive scoring can
+be performed; retraining remains outside this phase.

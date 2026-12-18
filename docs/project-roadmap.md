@@ -240,7 +240,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 8 — Baseline Intrusion Detection System
 
-**Status: Implemented and evidenced for the software baseline**
+**Status: Implemented and evidenced for the software baseline; hardware scoring harness ready, model artifacts pending**
 
 **Objective:** Establish baseline intrusion detection performance using conventional machine learning models.
 
