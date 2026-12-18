@@ -69,3 +69,20 @@ confirms the Pi/ESP32 network is connected.
 The initial safe collection is complete. The next phase is hardware feature extraction and a
 preliminary domain-shift evaluation; it must not claim hardware generalization from these 24 benign
 sessions alone.
+
+## Feature extraction and shift-screen implementation
+
+The next-phase tooling is now implemented:
+
+- `scripts/extract_hardware_features.py` reuses the canonical extractor, checks the authoritative
+  manifest/log and every PCAP hash, and writes a separate generated hardware table with the same
+  65 numeric features as the software release.
+- `scripts/evaluate_hardware_shift.py` compares only benign MCP/HTTP software sessions with the
+  hardware table. It reports per-feature medians, IQRs, standardized mean differences, and
+  collection-run summaries without fitting or retraining an IDS.
+- The generated validation reports show 24 sessions, 65 numeric features, zero missing values, and
+  zero duplicate feature rows. The software reference contains 1,929 benign MCP/HTTP sessions
+  across 20 runs.
+- The largest preliminary shifts are in packet-size and workflow features. These are descriptive
+  domain differences and cannot establish attack detection, generalization, or causation with this
+  sample size.

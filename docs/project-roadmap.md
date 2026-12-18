@@ -200,7 +200,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 7 — Network Traffic Collection and Dataset Creation
 
-**Status: Complete for software and initial hardware capture/label integration; hardware feature release and cross-environment evaluation pending**
+**Status: Complete for software and initial hardware capture/feature integration; broader cross-environment evaluation pending**
 
 **Objective:** Build a structured, labeled dataset from benign and attack traffic collected in software and hardware environments.
 
