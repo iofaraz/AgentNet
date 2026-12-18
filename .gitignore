@@ -25,3 +25,14 @@ Thumbs.db
 
 # Testbed TLS keys and certificates (generated locally, never committed)
 software_testbed/tls/
+
+# Trained software detectors handed to the hardware side (small; see models/export.py)
+!experiments/models/*.joblib
+
+# Software-side local data: kept on the shared Google Drive, never committed.
+# (Named narrowly so the hardware side's committed captures are unaffected.)
+traffic/pcaps/*_software_*.pcapng
+traffic/pcaps/.runner.lock
+traffic/pcaps/logs/
+dataset/processed/final_features.csv
+dataset/processed/final_features_tls.csv
