@@ -14,6 +14,8 @@ or changes to the software release.
 - [x] Hardware feature extraction: 24 rows × 65 numeric features, zero missing/duplicate rows.
 - [x] Descriptive software/hardware shift screen with protocol-matched benign MCP/HTTP software data.
 - [x] No-fit hardware model evaluation harness implemented.
+- [x] Sequential offline hardware attack-boundary checks implemented and verified for the available
+  gateway contract; unsupported A2A/exfiltration categories are explicitly not applicable.
 - [x] Phase reports and roadmap synchronized with the verified hardware evidence.
 
 ## Remaining work by phase
@@ -32,9 +34,12 @@ or changes to the software release.
 
 ### Phase 6 — Controlled attacks
 
-- [ ] Hardware AT-01–AT-07 are not implemented. In particular, hardware AT-07/physical actuation
-  remains intentionally excluded by the current safety scope. Software attack results must not be
-  described as hardware attack validation.
+- [x] Offline deterministic checks implemented for applicable hardware boundaries: AT-01, AT-02,
+  AT-03, AT-04, and authorization-only AT-07.
+- [x] AT-05 and AT-06 verified as not applicable because the gateway has no external-recipient or
+  A2A/agent-card operation.
+- [ ] Live hardware attack traffic and physical-actuation validation remain intentionally excluded.
+  The offline checks must not be described as hardware attack captures or attack recall evidence.
 
 ### Phase 7 — Dataset integration
 

@@ -85,5 +85,26 @@ The hardware gateway, ESP32 forwarding path, audit trail, session reservation, a
 profiles are implemented and verified in the Phase 4/5 evidence. They are intentionally not used to
 run AT-01–AT-07. This keeps the hardware dataset benign-only and preserves the existing safety scope.
 
+## 7c. Sequential hardware boundary checks
+
+The hardware-side Phase 6 implementation is an offline, deterministic scenario harness in
+`hardware_testbed/attack_scenarios.py`, executed by `scripts/run_hardware_attacks.py`. It does not
+open a network connection, call the Pi, call the ESP32, write a PCAP, or actuate a device.
+
+The scenarios were executed in order and stopped-on-failure:
+
+| Category | Result | Evidence |
+|---|---|---|
+| AT-01 Tool poisoning | Passed | Metadata mutation detected before hardware operation |
+| AT-02 Rug pull | Passed | Sensor response-schema change detected after initial trust |
+| AT-03 Prompt injection via sensor output | Passed | Instruction-like content remained data; no follow-on call |
+| AT-04 Confused deputy | Passed | Viewer actuation request denied by operator boundary |
+| AT-05 Data exfiltration | Not applicable | No `send_message` or external-recipient operation exists |
+| AT-06 Agent-card spoofing | Not applicable | No A2A or agent-card endpoint exists |
+| AT-07 Unauthorized physical actuation | Passed | Viewer request denied; zero device calls |
+
+These are security-boundary simulations, not hardware attack captures. They do not establish attack
+traffic features, attack recall, or physical-device behavior under attack.
+
 ## 8. Next Phase
 **Phase 7 — Network Traffic Collection and Dataset Creation (software release plus hardware integration)**
