@@ -13,8 +13,9 @@ final hardware model scoring remains pending approved serialized software-traine
 - Manifest validation: 12,736 sessions, zero errors and zero warnings.
 - Hardware audit: 24 valid and 9 excluded attempts.
 - Run-grouped comparison against 1,929 benign MCP/HTTP software sessions.
-- Separate Phase 6 mock-attack evidence: five valid loopback-only MCP/HTTP sessions, all detected,
-  zero drops, strict audit pass, and canonical feature-schema compatibility.
+- Separate Phase 6 mock-attack evidence: 50 valid loopback-only MCP/HTTP sessions, 10 per supported
+  scenario across 10 runs, all detected, zero drops, strict audit pass, and canonical
+  feature-schema compatibility.
 
 ## Remaining hardware work
 

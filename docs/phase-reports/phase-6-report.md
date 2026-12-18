@@ -114,15 +114,18 @@ artifact set, contract-compatible attack rows, capture-log rows, outcome/detecti
 canonical feature extractor. It refuses to run if local TCP/8000 is occupied and never contacts the
 Pi or ESP32.
 
-The isolated sequence was subsequently executed successfully after `dumpcap` became available:
+The isolated sequence was subsequently executed successfully after `dumpcap` became available. The
+runner was expanded idempotently to a target of ten independent sessions per supported scenario:
 
-- Five valid mock sessions were recorded in `H-AT-MOCK-01`: AT-01, AT-02, AT-03, AT-04, and AT-07.
-- All five sessions were attempted, marked `Failed` as attack outcomes, and separately marked
-  `detected` in `outcomes.csv`.
-- Packet counts were 30, 42, 29, 31, and 30 respectively; all reported zero drops.
-- PCAP hashes match the capture log and outcome log. The separate manifest validates with 5 sessions,
-  zero errors, and zero warnings; strict hardware audit reports 5 valid and 0 excluded.
-- The canonical 65-feature extractor produced five rows with the exact 80-column software schema,
+- 50 valid mock sessions were recorded across `H-AT-MOCK-01` through `H-AT-MOCK-10`: 10 each for
+  AT-01, AT-02, AT-03, AT-04, and AT-07.
+- Every session was independently attempted, marked `Failed` as an attack outcome, and separately
+  marked `detected` in `outcomes.csv`.
+- Each run contains five scenarios; all captures report zero drops. Session IDs and PCAP filenames
+  are unique and the runner is safe to rerun because completed scenario/run pairs are skipped.
+- PCAP hashes match the capture log and outcome log. The separate manifest validates with 50 sessions,
+  zero errors, and zero warnings; strict hardware audit reports 50 valid and 0 excluded.
+- The canonical 65-feature extractor produced 50 rows with the exact 80-column software schema,
   zero missing values, and zero duplicate numeric rows.
 
 This is successful authorized mock-capture validation only. It is not live Pi/ESP32 attack traffic,

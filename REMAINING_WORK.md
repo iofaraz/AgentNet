@@ -41,6 +41,8 @@ or changes to the software release.
 - [x] Run the authorized loopback mock-capture sequence from AT-01 through AT-04 and AT-07. It
   created a separate Phase 6 manifest, capture log, outcome log, hashes, packet/drop evidence, and
   65-feature table.
+- [x] Expand the authorized mock dataset to 50 independently executed sessions: 10 each for AT-01,
+  AT-02, AT-03, AT-04, and authorization-denial-only AT-07, across 10 run IDs.
 - [x] Validate the separate manifest, strict hardware audit, hashes, zero drops, outcome separation,
   and compatibility with the 80-column software feature schema.
 - [ ] Live Pi/ESP32 attack traffic and physical-actuation validation remain intentionally excluded.
