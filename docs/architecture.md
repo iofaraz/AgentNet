@@ -121,9 +121,11 @@ Agent (laptop/Pi) ──MCP over HTTP──> MCP server on Raspberry Pi ──HT
 
 Device tools use the same names and arguments as the software testbed: `list_devices`, `read_sensor(sensor_id)`, `set_led(device_id, on, color)`, `sound_buzzer(device_id, duration_ms)`.
 
-The gateway and firmware are implemented, but this checkout does not contain authoritative hardware
-PCAPs, a hardware capture log, or a processed hardware release. Physical connectivity, packet
-visibility on `wlan0`, and software-to-hardware generalization therefore remain unverified here.
+The initial safe MCP/HTTP slice is now physically verified: the Pi gateway is `192.168.10.1` on
+`wlan0`, the ESP32 endpoint is `192.168.10.205`, and 24 benign sessions across four read-only
+profiles and three new collection runs have valid, hashed PCAP evidence. Hardware feature
+extraction and cross-environment evaluation remain pending; no hardware model release has been
+created.
 
 ## 5. Technology Stack
 

@@ -6,9 +6,9 @@ Physical hardware network testbed — implementation and evidence audit
 
 ## Status
 
-**Partially implemented; physical verification is blocked until the operator provides the connected
-isolated testbed.** This report records repository evidence only. No hardware operation or network
-configuration change was performed during this audit.
+**Initial safe MCP/HTTP collection verified.** The Pi gateway was reached at `192.168.10.1` on
+`wlan0`, with the ESP32 endpoint at `192.168.10.205`. No network configuration or authentication
+changes were made.
 
 ## Verified implementation
 
@@ -24,16 +24,26 @@ configuration change was performed during this audit.
 - `hardware_testbed/client_demo.py` provides four read-only collection profiles: inventory, sensor,
   discovery, and repeat.
 
-## Evidence not available in this checkout
+## Verified collection evidence
 
-- No `MCP-H-*` rows are present in `dataset/labels/manifest.csv`.
-- `dataset/labels/hardware_capture_log.csv` is absent.
-- No hardware PCAPs or processed hardware feature release are present.
-- The historical claim of 11 valid sessions from `H-PILOT-01` cannot be independently verified here.
-- Physical Pi/ESP32 connectivity, live addresses, packet visibility on `wlan0`, and gateway audit
-  output require on-device verification.
+- The Pi authoritative log contains 24 valid and 9 excluded hardware attempts. The historical
+  `H-PILOT-01` run contains 12 valid sessions (not 11); the new collection contains four valid
+  profiles in each of `H-DIV-01`, `H-DIV-02`, and `H-DIV-03`.
+- The profiles are inventory, sensor-only, discovery-then-sensor, and repeated sensor reads with
+  varied intervals. They use only `list_devices` and `read_sensor`; no new `set_led` operation was
+  performed.
+- New valid captures are readable PCAPNG files with SHA-256 hashes and zero reported drops. The
+  capture filter was `host 192.168.10.1 or host 192.168.10.205` on `wlan0`.
+- Failed attempts were preserved and recorded as excluded, including the authentication-mismatch
+  and client-startup attempts. No session ID or PCAP was reused.
+- The Pi and local manifests validate with 12,736 sessions and zero errors or warnings. The local
+  audit reports 24 valid and 9 excluded hardware rows. Strict packet-evidence mode still reports
+  12 historical-row warnings because their old notes predate packet/drop fields; those notes were
+  not rewritten.
+- No processed hardware feature release exists yet. The working-copy PCAPs and generated labels
+  remain uncommitted artifacts.
 
-## Safe completion procedure
+## Collection procedure implemented
 
 After the operator confirms that Windows is connected to AgentNet-Lab Wi-Fi and USB tethering
 simultaneously, and that the Pi and ESP32 are already connected to the isolated lab network:
@@ -48,13 +58,14 @@ simultaneously, and that the Pi and ESP32 are already connected to the isolated 
    `excluded`; never delete or reuse their IDs or PCAPs.
 8. Validate the shared manifest and keep collection runs separate.
 
-The first useful preliminary design is three new collection runs, each containing one session of each
-profile. This creates 12 new sessions while preserving run-level separation. Compare only against
-protocol-matched benign software MCP/HTTP sessions, and split by complete collection run rather than
-by row.
+The reproducible Windows procedure is `scripts/collect_hardware.ps1`. It obtains the existing Pi
+viewer token in memory, reserves IDs on the Pi, starts `dumpcap` before each client profile, stops it
+after the client exits, records offset-aware timestamps and run IDs, checks packet counts, hashes,
+and readability, and validates the manifest after each run. It must only be run after the operator
+confirms the Pi/ESP32 network is connected.
 
 ## Phase conclusion
 
-The code-level hardware slice is present, but Phase 4 is not complete as a research phase because
-physical communication and capture evidence are missing. The next execution must obtain that evidence;
-it must not claim hardware generalization from the 11-session single-run historical statement alone.
+The initial safe collection is complete. The next phase is hardware feature extraction and a
+preliminary domain-shift evaluation; it must not claim hardware generalization from these 24 benign
+sessions alone.

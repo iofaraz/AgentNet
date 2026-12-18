@@ -113,7 +113,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 4 — Physical Hardware Network Testbed
 
-**Status: Partially implemented; physical verification pending**
+**Status: Initial safe MCP/HTTP slice verified; broader hardware coverage pending**
 
 **Objective:** Establish a physical network environment in which real devices communicate using the MCP and A2A protocols.
 
@@ -139,7 +139,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 5 — Benign Traffic Generation
 
-**Status: Complete for software; hardware benign collection pending**
+**Status: Complete for software and preliminary hardware benign collection**
 
 **Objective:** Generate a diverse collection of normal MCP and A2A network traffic from both software and physical hardware environments.
 
@@ -200,7 +200,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 7 — Network Traffic Collection and Dataset Creation
 
-**Status: Complete for the software releases; hardware integration and cross-environment evaluation pending**
+**Status: Complete for software and initial hardware capture/label integration; hardware feature release and cross-environment evaluation pending**
 
 **Objective:** Build a structured, labeled dataset from benign and attack traffic collected in software and hardware environments.
 
