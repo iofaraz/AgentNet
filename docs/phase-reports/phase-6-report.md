@@ -106,5 +106,18 @@ The scenarios were executed in order and stopped-on-failure:
 These are security-boundary simulations, not hardware attack captures. They do not establish attack
 traffic features, attack recall, or physical-device behavior under attack.
 
+## 7d. Isolated mock-capture implementation status
+
+`scripts/collect_hardware_mock_attacks.py` implements the authorized next step: it uses a disposable
+loopback HTTP mock, the existing capture wrapper, a separate `dataset/processed/hardware_phase6/`
+artifact set, contract-compatible attack rows, capture-log rows, outcome/detection rows, and the
+canonical feature extractor. It refuses to run if local TCP/8000 is occupied and never contacts the
+Pi or ESP32.
+
+The first execution was blocked before any interaction because `dumpcap` was not installed or on
+PATH on the workstation. Consequently, no Phase 6 PCAP, attack manifest row, hash, packet count, or
+drop result has been claimed. The implementation remains pending this prerequisite and must be
+rerun from AT-01 in sequence once the existing Wireshark/dumpcap dependency is available.
+
 ## 8. Next Phase
 **Phase 7 — Network Traffic Collection and Dataset Creation (software release plus hardware integration)**

@@ -39,7 +39,10 @@ or changes to the software release.
 - [x] AT-05 and AT-06 verified as not applicable because the gateway has no external-recipient or
   A2A/agent-card operation.
 - [ ] Live hardware attack traffic and physical-actuation validation remain intentionally excluded.
-  The offline checks must not be described as hardware attack captures or attack recall evidence.
+- [ ] Run the authorized loopback mock-capture sequence from AT-01 through AT-04 and AT-07 after
+  `dumpcap`/Wireshark is available. The runner must create a separate phase6 manifest, capture log,
+  outcome log, hashes, packet/drop evidence, and 65-feature table.
+- [ ] The offline checks must not be described as hardware attack captures or attack recall evidence.
 
 ### Phase 7 — Dataset integration
 
