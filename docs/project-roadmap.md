@@ -113,7 +113,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 4 — Physical Hardware Network Testbed
 
-**Status: Pending**
+**Status: Partially implemented; physical verification pending**
 
 **Objective:** Establish a physical network environment in which real devices communicate using the MCP and A2A protocols.
 
@@ -139,7 +139,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 5 — Benign Traffic Generation
 
-**Status: Pending**
+**Status: Complete for software; hardware benign collection pending**
 
 **Objective:** Generate a diverse collection of normal MCP and A2A network traffic from both software and physical hardware environments.
 
@@ -163,7 +163,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 6 — Controlled Attack Scenario Implementation
 
-**Status: Pending**
+**Status: Complete for the software testbed; hardware AT-07 validation is pending**
 
 **Objective:** Implement and validate seven controlled security attack categories in isolated AgentNet test environments.
 
@@ -200,7 +200,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 7 — Network Traffic Collection and Dataset Creation
 
-**Status: Pending**
+**Status: Complete for the software releases; hardware integration and cross-environment evaluation pending**
 
 **Objective:** Build a structured, labeled dataset from benign and attack traffic collected in software and hardware environments.
 
@@ -240,7 +240,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 8 — Baseline Intrusion Detection System
 
-**Status: Pending**
+**Status: Implemented and evidenced for the software baseline**
 
 **Objective:** Establish baseline intrusion detection performance using conventional machine learning models.
 
@@ -266,7 +266,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 9 — Proposed Protocol-Aware and Encryption-Robust IDS
 
-**Status: Pending**
+**Status: Implemented and evidenced for HTTPS/network-level evaluation; neural sequence model remains out of scope**
 
 **Objective:** Develop an improved detection approach that uses agent-protocol information when available and network-level traffic patterns when payloads are encrypted.
 
@@ -300,7 +300,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 10 — Final Evaluation, Validation, and Project Deliverables
 
-**Status: Pending**
+**Status: Partially complete; hardware generalization and final deliverables remain**
 
 **Objective:** Perform comprehensive evaluation and prepare the final research contributions.
 
@@ -406,15 +406,26 @@ The project will be considered complete when:
 
 ## 9. Current Project Status
 
-**Completed Phases:**
-- Phase 1 — Research, Project Foundation, and Environment Setup.
-- Phase 2 — MCP Software Testbed.
-- Phase 3 — A2A Software Testbed implementation and benign traffic generation (documentation and GitHub synchronization to be verified).
+**Completed and evidenced in this checkout:**
+- Phase 1 — Research, project foundation, threat model, and architecture.
+- Phases 2–3 — MCP and A2A software testbeds and benign traffic generation.
+- Phase 5 — Software benign corpus.
+- Phase 6 — Seven software attack implementations and recorded outcomes.
+- Phase 7 — Software plaintext and HTTPS releases, validation, and run-level splits.
+- Phases 8–9 — Reference baseline, protocol-aware, structural, HTTPS, and cross-transport experiments.
 
-**Current Phase:**
-Phase 4 — Physical Hardware Network Testbed.
+**Current phase:**
+Phase 4 hardware closure, followed by the hardware portion of Phase 5/7. The gateway and ESP32
+firmware are implemented, but physical connectivity, packet visibility, authoritative hardware
+PCAPs, and the 11-session historical baseline are not present in this checkout.
 
-**Next Milestone:**
-Establish communication between the ESP32, Raspberry Pi (gateway MCP server), and software agents over the physical network.
+**Highest-priority next milestone:**
+With operator confirmation that the isolated hardware network is connected, collect and independently
+verify diverse benign MCP/HTTP hardware sessions in separate collection runs. Then build a small,
+run-grouped software-versus-hardware preliminary evaluation. Do not treat the existing 11-session
+single-run claim as a held-out result.
 
-**Overall Status:** Software testbed foundation established; physical hardware integration is the next major milestone.
+**Evidence boundary:**
+The software release tables and experiment JSON files are available here; the software PCAPs are
+referenced by checksum but are stored outside git. No hardware manifest rows, hardware capture log,
+hardware PCAPs, or hardware processed feature release are available in this checkout.

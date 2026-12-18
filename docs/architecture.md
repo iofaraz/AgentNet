@@ -105,9 +105,9 @@ The detection system contains two main approaches:
 
 The proposed system is compared against the baseline to evaluate whether additional protocol-aware and sequence-based features improve detection performance.
 
-## 4. Hardware Architecture
+## 4. Hardware Architecture and Verification Status
 
-The hardware testbed will extend the software environment using:
+The repository contains an initial safe hardware implementation using:
 
 - **Raspberry Pi as gateway (agreed design, D11):** the Pi runs the same Python MCP server as the software testbed. Its device tools forward commands to the ESP32.
 - **ESP32 as the physical device:** it switches its built-in LED (and a buzzer, if fitted) and returns readings (simulated temperature/humidity or Wi-Fi signal strength). An external DHT22/BME280 sensor is optional.
@@ -121,7 +121,9 @@ Agent (laptop/Pi) ──MCP over HTTP──> MCP server on Raspberry Pi ──HT
 
 Device tools use the same names and arguments as the software testbed: `list_devices`, `read_sensor(sensor_id)`, `set_led(device_id, on, color)`, `sound_buzzer(device_id, duration_ms)`.
 
-This environment will help evaluate whether the detection system can generalize from software-generated traffic to real-device network traffic.
+The gateway and firmware are implemented, but this checkout does not contain authoritative hardware
+PCAPs, a hardware capture log, or a processed hardware release. Physical connectivity, packet
+visibility on `wlan0`, and software-to-hardware generalization therefore remain unverified here.
 
 ## 5. Technology Stack
 

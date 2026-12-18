@@ -162,8 +162,9 @@ F1 0.80 on HTTPS (0.77 on plaintext); detectors trained on one transport do not 
 
 - One LLM (llama3.1 8B): how often attacks succeed against the AI is specific to this model.
 - 64% of attacks failed — measured, not forced; mostly AT-01 and AT-07, where the model resists.
-- Software only; 4,701 sessions here, the 5,000-session project target
-  is met together with the hardware sessions.
+- The checked-in releases are software-only: 4,701 sessions per transport. Hardware rows and
+  captures are not present in this checkout, so the 5,000-session target and software-to-hardware
+  claims must not be treated as independently verified here.
 - 3 benign sessions were given up after three failed attempts; 146 attacks were undelivered (both recorded).
 - Site-policy features need configuration in a real deployment.
 
