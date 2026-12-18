@@ -6,7 +6,7 @@ Physical hardware network testbed — implementation and evidence audit
 
 ## Status
 
-**Initial safe MCP/HTTP collection verified.** The Pi gateway was reached at `192.168.10.1` on
+**Complete for the initial safe MCP/HTTP slice; broader hardware coverage remains optional.** The Pi gateway was reached at `192.168.10.1` on
 `wlan0`, with the ESP32 endpoint at `192.168.10.205`. No network configuration or authentication
 changes were made.
 
@@ -40,8 +40,9 @@ changes were made.
   audit reports 24 valid and 9 excluded hardware rows. Strict packet-evidence mode still reports
   12 historical-row warnings because their old notes predate packet/drop fields; those notes were
   not rewritten.
-- No processed hardware feature release exists yet. The working-copy PCAPs and generated labels
-  remain uncommitted artifacts.
+- A separate generated hardware feature table now exists under
+  `dataset/processed/hardware/`; the checked-in software release remains unchanged. Working-copy
+  PCAPs, labels, and generated feature tables remain uncommitted artifacts.
 
 ## Collection procedure implemented
 
@@ -66,9 +67,9 @@ confirms the Pi/ESP32 network is connected.
 
 ## Phase conclusion
 
-The initial safe collection is complete. The next phase is hardware feature extraction and a
-preliminary domain-shift evaluation; it must not claim hardware generalization from these 24 benign
-sessions alone.
+The initial safe collection, artifact verification, feature extraction, and descriptive shift screen
+are complete. Final hardware false-positive/generalization scoring remains pending because no
+serialized software-trained model artifact is present; no retraining is performed in this phase.
 
 ## Feature extraction and shift-screen implementation
 

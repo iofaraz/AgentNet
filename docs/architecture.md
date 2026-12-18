@@ -123,9 +123,9 @@ Device tools use the same names and arguments as the software testbed: `list_dev
 
 The initial safe MCP/HTTP slice is now physically verified: the Pi gateway is `192.168.10.1` on
 `wlan0`, the ESP32 endpoint is `192.168.10.205`, and 24 benign sessions across four read-only
-profiles and three new collection runs have valid, hashed PCAP evidence. Hardware feature
-extraction and cross-environment evaluation remain pending; no hardware model release has been
-created.
+profiles and three new collection runs have valid, hashed PCAP evidence. Hardware feature extraction
+and descriptive domain-shift screening are complete in the generated hardware working set; final
+model scoring remains pending because no serialized software-trained model artifact is present.
 
 ## 5. Technology Stack
 

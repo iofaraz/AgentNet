@@ -1,10 +1,10 @@
-# AgentNet — Phase 7 Report (Software)
+# AgentNet — Phase 7 Report (Software and Hardware)
 
 ## Phase Name
 Network Traffic Collection and Dataset Creation — software environment
 
-> This report covers the software dataset (`agentnet-software-v1`). Hardware captures are collected
-> on the hardware testbed and combined with this dataset for the cross-environment evaluation.
+> The software release remains unchanged and separately versioned. Hardware artifacts are a
+> preliminary generated working-copy dataset used for validation and cross-environment analysis.
 
 ## 1. Objective
 
@@ -52,6 +52,9 @@ session into a labelled, validated row of features, and prepare leakage-free tra
 | `dataset/processed/release/agentnet-software-v1/` | `sessions.csv`, `splits.csv`, `feature_dictionary.csv`, `captures.csv`, `validation_report.md`, `SHA256SUMS.txt` |
 | `docs/dataset-guide.md` | How the dataset was made and how to use it |
 | `models/final.py` | Reference detectors on the release (Phases 8–9 preview) |
+| `scripts/extract_hardware_features.py` | Hash-checks and extracts the hardware feature table |
+| `scripts/evaluate_hardware_shift.py` | Run-grouped descriptive software/hardware shift screen |
+| `dataset/processed/hardware/` | Generated hardware features, capture mapping, and validation reports; not a checked-in release |
 
 ## 5. Testing Results
 
@@ -65,12 +68,21 @@ session into a labelled, validated row of features, and prepare leakage-free tra
 A structured, labelled, validated software dataset with documented features, reproducible scripts
 and leakage-free splits.
 
+### Hardware outcome
+
+The hardware integration is complete for the preliminary benign slice: 24 valid MCP/HTTP sessions,
+65 numeric features, zero missing values, zero duplicate feature rows, and four collection runs.
+The hardware manifest and capture audit pass, and the descriptive shift screen compares the sample
+with 1,929 benign MCP/HTTP software sessions across 20 software runs. This is not a combined release
+and does not establish attack detection or hardware generalization.
+
 ## 7. Limitations
 
 - 4,701 software sessions; the 5,000-session project target is met together with the hardware sessions.
-- Plaintext HTTP only; the encrypted (HTTPS) recording is planned for Phase 9.
+- Plaintext HTTP only for this hardware slice; hardware TLS is not implemented.
 - The captures are kept on the shared drive, not in git (size); `captures.csv` lists their checksums.
+- Hardware PCAPs, labels, and generated feature tables remain outside the checked-in software release.
 
 ## 8. Next Phase
-**Phase 8 — Baseline Intrusion Detection System** (reference results already in `models/final.py`), then
-**Phase 9** — the encrypted-traffic recording.
+**Phase 8 — Baseline IDS hardware scoring when approved serialized model artifacts are available;**
+then **Phase 10 — final hardware generalization and deliverable validation**.

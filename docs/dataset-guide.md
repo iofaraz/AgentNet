@@ -8,7 +8,8 @@ captured in an isolated software testbed, with a packet capture behind it.
 > **Status:** software environment, plaintext HTTP (`agentnet-software-v1`) and HTTPS
 > (`agentnet-software-tls-v1`, section 8b). The hardware sessions (ESP32 / Raspberry Pi testbed) are a
 > separate, preliminary collection in roadmap Phase 4/5. The checked-in releases remain software-only;
-> the working copy currently has 24 valid benign hardware rows and no processed hardware feature release.
+> the working copy currently has 24 valid benign hardware rows and a generated, non-release hardware
+> feature table under `dataset/processed/hardware/`.
 
 ---
 
@@ -163,9 +164,9 @@ F1 0.80 on HTTPS (0.77 on plaintext); detectors trained on one transport do not 
 
 - One LLM (llama3.1 8B): how often attacks succeed against the AI is specific to this model.
 - 64% of attacks failed — measured, not forced; mostly AT-01 and AT-07, where the model resists.
-- The checked-in releases are software-only: 4,701 sessions per transport. Hardware rows and
-  captures are not present in this checkout, so the 5,000-session target and software-to-hardware
-  claims must not be treated as independently verified here.
+- The checked-in releases are software-only: 4,701 sessions per transport. The working copy has a
+  separate 24-session benign hardware table, but it is not a combined release and cannot establish
+  software-to-hardware generalization.
 - 3 benign sessions were given up after three failed attempts; 146 attacks were undelivered (both recorded).
 - Site-policy features need configuration in a real deployment.
 
@@ -178,6 +179,9 @@ python scripts/collect.py verify              # the same for the benign corpus
 python features/extract.py --final            # features -> dataset/processed/final_features.csv
 python features/release.py                    # this release, with validation
 python models/final.py                        # the reference detectors -> experiments/final/
+python scripts/extract_hardware_features.py   # generated hardware features (does not alter software release)
+python scripts/evaluate_hardware_shift.py     # run-grouped descriptive domain-shift screen
+python scripts/evaluate_hardware_models.py    # no-fit hardware scoring when model artifacts exist
 ```
 
 Every session is fixed by a seed, so the same plan is replayed exactly; the model's wording and the

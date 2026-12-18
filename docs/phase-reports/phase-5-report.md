@@ -1,10 +1,10 @@
-# AgentNet — Phase 5 Report (Software)
+# AgentNet — Phase 5 Report (Software and Hardware)
 
 ## Phase Name
-Benign Traffic Generation — software environment
+Benign Traffic Generation — software and hardware environments
 
-> This report covers the software environment. Benign traffic from the physical hardware testbed
-> (sensor data over the ESP32 / Raspberry Pi network) is reported separately by the hardware side.
+> The software corpus and the preliminary physical hardware corpus are tracked separately because
+> their collection procedures and run identities differ.
 
 ## 1. Objective
 
@@ -70,11 +70,25 @@ that no simple artefact of how the data was produced can reveal the label.
 A realistic, verified benign corpus of 2,747 software sessions, recorded interleaved with the attack
 sessions so that time-of-day load cannot reveal the label.
 
+### Hardware outcome
+
+The initial hardware benign-traffic slice is also complete and independently verified:
+
+- 24 valid MCP/HTTP Hardware sessions across `H-PILOT-01`, `H-DIV-01`, `H-DIV-02`, and `H-DIV-03`.
+- Four read-only profiles were used: inventory, sensor-only, discovery-then-sensor, and repeated
+  sensor reads with varied intervals.
+- Nine failed attempts were preserved as excluded records; no IDs or PCAPs were reused.
+- Captures were taken on Pi `wlan0` with the Pi/ESP32 host filter, hashed, readable, and recorded
+  with run IDs and timestamps.
+- Hardware traffic is MCP/HTTP only; no A2A, attack traffic, or physical actuation was collected.
+
 ## 7. Limitations
 
-- Software environment only; hardware benign traffic comes from the hardware testbed.
+- The software and hardware samples have different workflow and network paths; they are not one
+  homogeneous training corpus.
+- Hardware has only four collection runs and remains preliminary.
 - One LLM; other models would phrase and chain tasks differently.
 - Plaintext HTTP; an HTTPS recording is planned (Phase 9).
 
 ## 8. Next Phase
-**Phase 6 — Controlled Attack Scenario Implementation**
+**Phase 6 — Controlled Attack Scenario Implementation (software scope; hardware attack work remains intentionally out of scope)**

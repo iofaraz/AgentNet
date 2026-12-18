@@ -113,7 +113,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 4 — Physical Hardware Network Testbed
 
-**Status: Initial safe MCP/HTTP slice verified; broader hardware coverage pending**
+**Status: Initial safe MCP/HTTP slice complete and verified; broader coverage optional**
 
 **Objective:** Establish a physical network environment in which real devices communicate using the MCP and A2A protocols.
 
@@ -139,7 +139,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 5 — Benign Traffic Generation
 
-**Status: Complete for software and preliminary hardware benign collection**
+**Status: Complete for software and preliminary hardware benign collection; hardware remains MCP/HTTP read-only**
 
 **Objective:** Generate a diverse collection of normal MCP and A2A network traffic from both software and physical hardware environments.
 
@@ -163,7 +163,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 6 — Controlled Attack Scenario Implementation
 
-**Status: Complete for the software testbed; hardware AT-07 validation is pending**
+**Status: Complete for the software testbed; hardware attack/AT-07 validation intentionally not performed**
 
 **Objective:** Implement and validate seven controlled security attack categories in isolated AgentNet test environments.
 
@@ -200,7 +200,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 7 — Network Traffic Collection and Dataset Creation
 
-**Status: Complete for software and initial hardware capture/feature integration; broader cross-environment evaluation pending**
+**Status: Complete for software and initial hardware capture/feature integration; final hardware scoring pending model artifacts**
 
 **Objective:** Build a structured, labeled dataset from benign and attack traffic collected in software and hardware environments.
 
@@ -240,7 +240,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 8 — Baseline Intrusion Detection System
 
-**Status: Implemented and evidenced for the software baseline; hardware scoring harness ready, model artifacts pending**
+**Status: Implemented and evidenced for the software baseline; no-fit hardware scoring harness ready, model artifacts pending**
 
 **Objective:** Establish baseline intrusion detection performance using conventional machine learning models.
 
@@ -300,7 +300,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 10 — Final Evaluation, Validation, and Project Deliverables
 
-**Status: Partially complete; hardware generalization and final deliverables remain**
+**Status: Partially complete; hardware generalization scoring and final deliverables remain**
 
 **Objective:** Perform comprehensive evaluation and prepare the final research contributions.
 
@@ -415,17 +415,18 @@ The project will be considered complete when:
 - Phases 8–9 — Reference baseline, protocol-aware, structural, HTTPS, and cross-transport experiments.
 
 **Current phase:**
-Phase 4 hardware closure, followed by the hardware portion of Phase 5/7. The gateway and ESP32
-firmware are implemented, but physical connectivity, packet visibility, authoritative hardware
-PCAPs, and the 11-session historical baseline are not present in this checkout.
+Hardware evidence and preliminary feature/shift work are complete. The project is at the hardware
+portion of Phase 8/10: final model scoring is pending approved serialized model artifacts. The
+hardware sample is 24 valid benign MCP/HTTP sessions across four collection runs; the historical
+baseline is 12 valid sessions, not 11.
 
 **Highest-priority next milestone:**
-With operator confirmation that the isolated hardware network is connected, collect and independently
-verify diverse benign MCP/HTTP hardware sessions in separate collection runs. Then build a small,
-run-grouped software-versus-hardware preliminary evaluation. Do not treat the existing 11-session
-single-run claim as a held-out result.
+Keep the software release unchanged and obtain approved serialized software-trained model artifacts,
+then run the no-fit hardware evaluator by complete collection run. If artifacts are not supplied,
+retain the current descriptive shift screen as the final hardware result for this scope.
 
 **Evidence boundary:**
-The software release tables and experiment JSON files are available here; the software PCAPs are
-referenced by checksum but are stored outside git. No hardware manifest rows, hardware capture log,
-hardware PCAPs, or hardware processed feature release are available in this checkout.
+The software release tables and experiment JSON files are available here; software PCAPs are
+referenced by checksum and stored outside git. Hardware manifest rows, capture logs, PCAPs, and
+generated feature tables exist in the working copy but are not part of the checked-in software
+release. Hardware model scoring is not claimed without model artifacts.

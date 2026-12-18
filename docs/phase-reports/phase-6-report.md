@@ -1,10 +1,10 @@
-# AgentNet — Phase 6 Report (Software)
+# AgentNet — Phase 6 Report (Software; hardware attack scope recorded)
 
 ## Phase Name
 Controlled Attack Scenario Implementation — software environment
 
-> This report covers the software environment. Safe physical-output validation on the hardware
-> testbed (LED / buzzer) is reported separately by the hardware side.
+> The seven attack scenarios were implemented and validated in the software testbed. No hardware
+> attack traffic or physical actuation was performed; the hardware boundary is recorded below.
 
 ## 1. Objective
 
@@ -74,7 +74,16 @@ flaw succeed for scripted apps and AI agents alike (AT-04, AT-05, AT-06).
 
 - Attack success against the AI is specific to one 8B model.
 - The failed share (64%) is above the hoped-for 20–30%; it was measured, not forced.
-- Software environment and plaintext HTTP only.
+- Software environment and plaintext HTTP only for the attack corpus.
+- Hardware currently has benign read-only MCP/HTTP evidence only. Hardware AT-07/physical-actuation
+  validation is not implemented and must not be inferred from the software AT-07 results.
+- The current hardware collection restrictions prohibit attack traffic and physical actuation.
+
+## 7b. Hardware testbed status
+
+The hardware gateway, ESP32 forwarding path, audit trail, session reservation, and benign read-only
+profiles are implemented and verified in the Phase 4/5 evidence. They are intentionally not used to
+run AT-01–AT-07. This keeps the hardware dataset benign-only and preserves the existing safety scope.
 
 ## 8. Next Phase
-**Phase 7 — Network Traffic Collection and Dataset Creation**
+**Phase 7 — Network Traffic Collection and Dataset Creation (software release plus hardware integration)**
