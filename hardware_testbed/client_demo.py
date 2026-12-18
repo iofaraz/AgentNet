@@ -13,14 +13,18 @@ from mcp.client.streamable_http import streamable_http_client
 
 async def run() -> None:
     url = os.getenv("AGENTNET_MCP_URL", "http://127.0.0.1:8000/mcp")
-    token = os.getenv("AGENTNET_OPERATOR_TOKEN", "")
+    profile = os.getenv("AGENTNET_COLLECTION_PROFILE", "").strip().lower()
+    token = (os.getenv("AGENTNET_VIEWER_TOKEN", "") if profile
+             else os.getenv("AGENTNET_OPERATOR_TOKEN", ""))
+    if profile and not token:
+        token = os.getenv("AGENTNET_OPERATOR_TOKEN", "")
     if not token:
-        raise SystemExit("Set AGENTNET_OPERATOR_TOKEN to a gateway operator token.")
+        required = "AGENTNET_VIEWER_TOKEN (or AGENTNET_OPERATOR_TOKEN)" if profile else "AGENTNET_OPERATOR_TOKEN"
+        raise SystemExit(f"Set {required}.")
     async with httpx.AsyncClient(headers={"Authorization": f"Bearer {token}"}) as http:
         async with streamable_http_client(url, http_client=http) as (read_stream, write_stream):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
-                profile = os.getenv("AGENTNET_COLLECTION_PROFILE", "").strip().lower()
                 if profile:
                     calls = _collection_calls(profile)
                     for index, (name, arguments, delay_after) in enumerate(calls):
