@@ -13,9 +13,12 @@ final hardware model scoring remains pending approved serialized software-traine
 - Manifest validation: 12,736 sessions, zero errors and zero warnings.
 - Hardware audit: 24 valid and 9 excluded attempts.
 - Run-grouped comparison against 1,929 benign MCP/HTTP software sessions.
+- Separate Phase 6 mock-attack evidence: five valid loopback-only MCP/HTTP sessions, all detected,
+  zero drops, strict audit pass, and canonical feature-schema compatibility.
 
 ## Remaining hardware work
 
 Run the no-fit evaluator if model artifacts become available, report false-positive behavior by
-complete hardware collection run, and preserve the limitation that benign-only hardware data cannot
-measure attack recall. Do not modify the software release or retrain models under the current scope.
+complete hardware collection run, and preserve the limitation that the hardware attack evidence is
+mock-only and cannot measure physical-device attack recall. Do not modify the software release or
+retrain models under the current scope.

@@ -1,8 +1,9 @@
 """Build a validated feature table for the benign hardware captures.
 
 This is deliberately separate from ``features/release.py``: the checked-in
-software releases must remain unchanged, and the hardware sample is benign-
-only and too small to be a replacement training release.
+software releases must remain unchanged. By default it extracts benign
+hardware rows; ``--include-attacks`` supports the separately stored Phase 6
+mock-attack artifact set.
 
     python scripts/extract_hardware_features.py
 
@@ -46,7 +47,7 @@ def sha256(path: Path) -> str:
 
 
 def kind(notes: str) -> str:
-    for prefix in ("profile=", "kind=", "scenario=benign-"):
+    for prefix in ("profile=", "kind=", "scenario=", "scenario=benign-"):
         if prefix in notes:
             value = notes.split(prefix, 1)[1].split(";", 1)[0].strip()
             if value:
@@ -55,12 +56,12 @@ def kind(notes: str) -> str:
 
 
 def build(manifest_path: Path, capture_log_path: Path, capture_dir: Path,
-          output_dir: Path, check_hashes: bool = True) -> dict:
+          output_dir: Path, check_hashes: bool = True, include_attacks: bool = False) -> dict:
     rows, report = manifest.load(manifest_path)
     if report.errors:
         raise ValueError("manifest validation failed: " + "; ".join(report.errors[:5]))
     hardware = [row for row in rows if row.get("environment") == "Hardware"
-                and row.get("label") == "Benign" and row.get("attack_id") == "AT-00"]
+                and (include_attacks or (row.get("label") == "Benign" and row.get("attack_id") == "AT-00"))]
     logs = {row["session_id"]: row for row in read_csv(capture_log_path)}
     selected = []
     errors = []
@@ -93,7 +94,7 @@ def build(manifest_path: Path, capture_log_path: Path, capture_dir: Path,
         features = extract.session_features(path)
         record = {key: row.get(key, "") for key in extract.META_FINAL}
         record.update({"kind": kind(row.get("notes", "")),
-                       "class_label": 0,
+                       "class_label": int(row.get("label") == "Attack"),
                        "start_time": row.get("start_time", ""),
                        "end_time": row.get("end_time", "")})
         record.update(features)
@@ -125,13 +126,14 @@ def build(manifest_path: Path, capture_log_path: Path, capture_dir: Path,
     report_text = "\n".join([
         "# Hardware feature release",
         "",
-        f"Built from {len(records)} valid benign MCP/HTTP hardware sessions.",
+        f"Built from {len(records)} valid hardware MCP/HTTP sessions.",
         "",
         f"- Numeric features: {len(NUMERIC)}",
         f"- Missing numeric values: {sum(1 for row in numeric for value in row.values() if not math.isfinite(value))}",
         f"- Duplicate numeric rows: {len(records) - len({tuple(row.values()) for row in numeric})}",
         f"- Collection runs: {', '.join(f'{run} ({count})' for run, count in sorted(runs.items()))}",
-        "- Labels: benign only; this is not a training release.",
+        f"- Labels: {sum(record['class_label'] == 0 for record in records)} benign, "
+        f"{sum(record['class_label'] == 1 for record in records)} attack; this is a separate artifact set.",
         "- Raw captures were hash-checked before extraction.",
         "",
     ])
@@ -147,9 +149,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--capture-dir", type=Path, default=REPO / "traffic/pcaps")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--no-hashes", action="store_true")
+    parser.add_argument("--include-attacks", action="store_true",
+                        help="include Attack rows; intended for the separate Phase 6 hardware mock set")
     args = parser.parse_args(argv)
     result = build(args.manifest, args.capture_log, args.capture_dir, args.output_dir,
-                   check_hashes=not args.no_hashes)
+                   check_hashes=not args.no_hashes, include_attacks=args.include_attacks)
     print(f"wrote {result['sessions']} sessions, {result['numeric']} numeric features to {result['feature_path']}")
     return 0
 

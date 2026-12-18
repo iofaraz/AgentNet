@@ -163,7 +163,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 6 — Controlled Attack Scenario Implementation
 
-**Status: Software attacks complete; hardware boundary simulations complete, isolated mock-capture execution blocked by missing dumpcap**
+**Status: Software attacks complete; authorized isolated hardware mock-capture scope complete**
 
 **Objective:** Implement and validate seven controlled security attack categories in isolated AgentNet test environments.
 

@@ -38,10 +38,12 @@ or changes to the software release.
   AT-03, AT-04, and authorization-only AT-07.
 - [x] AT-05 and AT-06 verified as not applicable because the gateway has no external-recipient or
   A2A/agent-card operation.
-- [ ] Live hardware attack traffic and physical-actuation validation remain intentionally excluded.
-- [ ] Run the authorized loopback mock-capture sequence from AT-01 through AT-04 and AT-07 after
-  `dumpcap`/Wireshark is available. The runner must create a separate phase6 manifest, capture log,
-  outcome log, hashes, packet/drop evidence, and 65-feature table.
+- [x] Run the authorized loopback mock-capture sequence from AT-01 through AT-04 and AT-07. It
+  created a separate Phase 6 manifest, capture log, outcome log, hashes, packet/drop evidence, and
+  65-feature table.
+- [x] Validate the separate manifest, strict hardware audit, hashes, zero drops, outcome separation,
+  and compatibility with the 80-column software feature schema.
+- [ ] Live Pi/ESP32 attack traffic and physical-actuation validation remain intentionally excluded.
 - [ ] The offline checks must not be described as hardware attack captures or attack recall evidence.
 
 ### Phase 7 — Dataset integration

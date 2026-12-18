@@ -114,10 +114,19 @@ artifact set, contract-compatible attack rows, capture-log rows, outcome/detecti
 canonical feature extractor. It refuses to run if local TCP/8000 is occupied and never contacts the
 Pi or ESP32.
 
-The first execution was blocked before any interaction because `dumpcap` was not installed or on
-PATH on the workstation. Consequently, no Phase 6 PCAP, attack manifest row, hash, packet count, or
-drop result has been claimed. The implementation remains pending this prerequisite and must be
-rerun from AT-01 in sequence once the existing Wireshark/dumpcap dependency is available.
+The isolated sequence was subsequently executed successfully after `dumpcap` became available:
+
+- Five valid mock sessions were recorded in `H-AT-MOCK-01`: AT-01, AT-02, AT-03, AT-04, and AT-07.
+- All five sessions were attempted, marked `Failed` as attack outcomes, and separately marked
+  `detected` in `outcomes.csv`.
+- Packet counts were 30, 42, 29, 31, and 30 respectively; all reported zero drops.
+- PCAP hashes match the capture log and outcome log. The separate manifest validates with 5 sessions,
+  zero errors, and zero warnings; strict hardware audit reports 5 valid and 0 excluded.
+- The canonical 65-feature extractor produced five rows with the exact 80-column software schema,
+  zero missing values, and zero duplicate numeric rows.
+
+This is successful authorized mock-capture validation only. It is not live Pi/ESP32 attack traffic,
+does not actuate a physical device, and cannot establish hardware attack recall.
 
 ## 8. Next Phase
 **Phase 7 — Network Traffic Collection and Dataset Creation (software release plus hardware integration)**
