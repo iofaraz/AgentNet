@@ -1,0 +1,7 @@
+{
+  "status": "blocked",
+  "reason": "No serialized model artifacts were supplied or found; retraining is prohibited.",
+  "hardware_sessions": 24,
+  "hardware_runs": 4,
+  "models": []
+}

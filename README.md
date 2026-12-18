@@ -16,8 +16,6 @@ The project aims to develop a labeled network traffic dataset and an improved in
 - Improve detection using protocol-aware features.
 - Investigate encrypted traffic detection using packet size, direction, and timing.
 - Evaluate detection performance on software and hardware testbeds.
-<<<<<<< HEAD
-=======
 
 ## Technology Stack
 
@@ -143,7 +141,8 @@ sha256sum mcp_benign_hardware_001.pcapng                    # Raspberry Pi / Lin
 ## Project Status
 
 - **Software: complete.** Testbed, 7 attacks, and the final dataset — **4,701 labelled sessions in plaintext and again over HTTPS**, all verified — plus detection results. Summary in [Umar Hayat Ali → Final summary](#final-summary-software-part), dataset guide in [`docs/dataset-guide.md`](docs/dataset-guide.md), full log in [`docs/software-worklog.md`](docs/software-worklog.md).
-- **Hardware:** Raspberry Pi gateway + ESP32 testbed (see rule 3).
+- **Hardware:** Raspberry Pi gateway + ESP32 implementation is present, but physical verification
+  and authoritative hardware captures remain pending. See [`docs/phase-reports/phase-4-report.md`](docs/phase-reports/phase-4-report.md).
 
 ---
 
@@ -189,7 +188,9 @@ Failed attacks are **kept on purpose**: a security system must notice an attempt
 - **Research paper:** `AgentNet-Research-Paper.docx` (6 pages, 7 graphs, written in plain language).
 - **Dataset guide:** [`docs/dataset-guide.md`](docs/dataset-guide.md). **Phase reports 5–7:** [`docs/phase-reports/`](docs/phase-reports/). **Every decision and test:** [`docs/software-worklog.md`](docs/software-worklog.md).
 
-**What's left (not software):** the hardware testbed sessions and the software-vs-hardware comparison.
+**What's left:** physical hardware verification, diverse benign hardware sessions, and the
+run-grouped software-vs-hardware comparison. The checked-in software releases do not establish
+those hardware results.
 
 ## Rules followed during the project
 
@@ -876,4 +877,3 @@ Real systems encrypt their traffic, which hides the messages and leaves only siz
 | **SSH tunnel ("pipe")** | A secure link that makes a program on another computer look like it runs on yours |
 | **Shortcut / data leakage** | When a model learns an accidental difference (e.g. "slow = normal") instead of the real pattern |
 | **Excluded run** | A batch kept on record but deliberately left out of the final dataset |
->>>>>>> aa2264309b501affd5452f1012eeaf690fadca99

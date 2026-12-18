@@ -7,18 +7,11 @@ venv/
 # Environment variables
 .env
 .env.*
+!.env.example
+hardware_testbed/firmware/agentnet_esp32/secrets.h
 
 # IDE
 .vscode/
-
-# Data and captures
-*.pcap
-*.pcapng
-dataset/raw/*
-dataset/processed/*
-traffic/pcaps/*
-!dataset/raw/.gitkeep
-!dataset/processed/.gitkeep
 
 # Models
 *.pt
@@ -29,8 +22,6 @@ traffic/pcaps/*
 # OS
 .DS_Store
 Thumbs.db
-# The released dataset tables are versioned (captures stay on the shared drive)
-!dataset/processed/release/
 
 # Testbed TLS keys and certificates (generated locally, never committed)
 software_testbed/tls/

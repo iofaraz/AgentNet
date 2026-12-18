@@ -47,14 +47,5 @@ matplotlib==3.11.2
 seaborn==0.13.2
 
 # Testing
-<<<<<<< HEAD
-pytest
-pytest-asyncio
-
-# Lab monitor web application
-fastapi
-uvicorn[standard]
-=======
 pytest==9.2.0
 pytest-asyncio==1.5.0
->>>>>>> aa2264309b501affd5452f1012eeaf690fadca99
