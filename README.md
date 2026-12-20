@@ -8,6 +8,8 @@ AgentNet is a Computer Networks research project focused on detecting malicious 
 
 The project aims to develop a labeled network traffic dataset and an improved intrusion detection system capable of identifying attacks in both plaintext and encrypted traffic.
 
+The active completion plan is [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md). P0 baseline identity, evidence requirements, and the proposal-deviation record are in [`docs/p0-baseline.md`](docs/p0-baseline.md), [`docs/session-evidence-schema.md`](docs/session-evidence-schema.md), and [`docs/proposal-deviations.md`](docs/proposal-deviations.md).
+
 ## Main Objectives
 
 - Build a labeled MCP/A2A network traffic dataset.

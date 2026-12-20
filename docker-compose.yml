@@ -1,0 +1,19 @@
+services:
+  agentnet-smoke:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /workspace
+    command: ["python", "scripts/rebuild.py", "--smoke"]
+    volumes:
+      - .:/workspace
+    environment:
+      AGENTNET_REBUILD_OUTPUT: /workspace/experiments/rebuild/smoke
+
+  # Local isolated sink reserved for the future AT-05 hardware experiment.
+  # It is not an Internet relay and is not enabled by default.
+  exfiltration-sink:
+    image: python:3.13-slim
+    profiles: ["hardware-attack"]
+    working_dir: /sink
+    command: ["python", "-m", "http.server", "18080", "--bind", "0.0.0.0"]
