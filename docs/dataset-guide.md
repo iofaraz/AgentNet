@@ -7,9 +7,10 @@ captured in an isolated software testbed, with a packet capture behind it.
 
 > **Status:** software environment, plaintext HTTP (`agentnet-software-v1`) and HTTPS
 > (`agentnet-software-tls-v1`, section 8b). The hardware sessions (ESP32 / Raspberry Pi testbed) are a
-> separate, preliminary collection in roadmap Phase 4/5. The checked-in releases remain software-only;
+> separate collection in roadmap Phase 4/5. The checked-in software releases remain software-only;
 > the working copy currently has 24 valid benign hardware rows plus two failed authorization-denial
-> attempts, and a separate descriptive hardware artifact under `dataset/processed/hardware_preliminary_v1/`.
+> attempts, and a separate final benign-only hardware release under
+> `dataset/processed/release/agentnet-hardware-v1/`.
 
 ---
 
@@ -180,7 +181,7 @@ python scripts/collect.py verify              # the same for the benign corpus
 python features/extract.py --final            # features -> dataset/processed/final_features.csv
 python features/release.py                    # this release, with validation
 python models/final.py                        # the reference detectors -> experiments/final/
-python scripts/extract_hardware_features.py   # generated hardware features (does not alter software release)
+python scripts/extract_hardware_features.py   # optional hardware build staging (does not alter software release)
 python scripts/evaluate_hardware_shift.py     # run-grouped descriptive domain-shift screen
 python scripts/evaluate_hardware_models.py    # no-fit hardware scoring when model artifacts exist
 ```

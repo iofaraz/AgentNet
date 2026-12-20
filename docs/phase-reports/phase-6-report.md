@@ -110,11 +110,11 @@ traffic features, attack recall, or physical-device behavior under attack.
 
 ## 7d. Isolated mock-capture implementation status
 
-`scripts/collect_hardware_mock_attacks.py` implements the authorized next step: it uses a disposable
-loopback HTTP mock, the existing capture wrapper, a separate `dataset/processed/hardware_phase6/`
-artifact set, contract-compatible attack rows, capture-log rows, outcome/detection rows, and the
-canonical feature extractor. It refuses to run if local TCP/8000 is occupied and never contacts the
-Pi or ESP32.
+The authorized mock-capture exercise used a disposable loopback HTTP mock, the existing capture
+wrapper, a separate non-release artifact set, contract-compatible attack rows, capture-log rows,
+outcome/detection rows, and the canonical feature extractor. It never contacted the Pi or ESP32.
+Those generated mock artifacts and their temporary runner are intentionally not part of the final
+hardware release.
 
 The isolated sequence was subsequently executed successfully after `dumpcap` became available. The
 runner was expanded idempotently to a target of ten independent sessions per supported scenario:

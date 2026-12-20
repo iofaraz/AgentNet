@@ -7,7 +7,7 @@ mock-attack artifact set.
 
     python scripts/extract_hardware_features.py
 
-The default output is generated below ``dataset/processed/hardware/``.  Raw
+The default output is generated below ``dataset/processed/hardware_build/``.  Raw
 PCAPs and generated tables are ignored by git; hashes are checked before any
 feature extraction.
 """
@@ -30,7 +30,7 @@ import manifest  # noqa: E402
 NUMERIC = (extract.NETWORK + extract.NETWORK_EXTRA + extract.PROTOCOL +
            extract.PROTOCOL_EXTRA + extract.PROTOCOL_CONTRACT + extract.STRUCTURAL)
 OUTPUT_COLUMNS = extract.META_FINAL + ["start_time", "end_time"] + NUMERIC + extract.TEXT
-DEFAULT_OUTPUT = REPO / "dataset" / "processed" / "hardware"
+DEFAULT_OUTPUT = REPO / "dataset" / "processed" / "hardware_build"
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:

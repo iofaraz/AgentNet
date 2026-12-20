@@ -1,0 +1,28 @@
+{
+  "release": "agentnet-hardware-v1",
+  "status": "final_benign_physical_hardware_release",
+  "sessions": 24,
+  "collection_runs": [
+    "H-DIV-01",
+    "H-DIV-02",
+    "H-DIV-03",
+    "H-PILOT-01"
+  ],
+  "train_runs": [
+    "H-DIV-01",
+    "H-DIV-02",
+    "H-PILOT-01"
+  ],
+  "test_runs": [
+    "H-DIV-03"
+  ],
+  "labels": {
+    "Benign": 24,
+    "Attack": 0
+  },
+  "numeric_features": 65,
+  "raw_pcaps_included": false,
+  "excluded_rows_included": false,
+  "mock_attack_rows_included": false,
+  "model_fitting": false
+}

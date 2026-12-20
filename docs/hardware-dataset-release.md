@@ -1,7 +1,7 @@
-# Preliminary hardware artifact policy
+# Hardware dataset release policy
 
-The hardware evidence is maintained as a separate preliminary artifact,
-`agentnet-hardware-preliminary-v1`. It is not merged into or used to modify the
+The hardware evidence is maintained as a separate hardware artifact,
+`agentnet-hardware-v1`. It is not merged into or used to modify the
 software release `agentnet-software-v1`.
 
 ## Contents
@@ -18,17 +18,15 @@ SHA-256 values remain in the capture log.
 
 ## Current verified scope
 
-The synchronized hardware inventory contains 26 valid sessions across five
+The final release contains 24 valid sessions across four benign collection
 runs:
 
 - 24 benign read-only MCP/HTTP sessions across `H-PILOT-01` and `H-DIV-01` to
-  `H-DIV-03`;
-- one AT-04 authorization-denial attempt and one AT-07 authorization-denial
-  attempt in `H-DENY-01`.
+  `H-DIV-03`.
 
-Both attack-labelled rows have outcome `Failed`. They document denied viewer
-requests, not successful physical attacks. No ESP32 LED request and no physical
-actuation occurred.
+The two physical authorization-denial attempts in `H-DENY-01`, all excluded
+captures, and all loopback mock attacks are provenance evidence only and are not
+included in the final release.
 
 The benign feature table remains the primary hardware shift-analysis input. The
 two denial-only rows may be included in a separate descriptive feature table,
@@ -49,10 +47,8 @@ detection.
 7. Keep unsupported hardware AT-05 and AT-06 out of the artifact while retaining
    them in the global software taxonomy and software dataset.
 
-## Current status and next task
+## Current status
 
-The reproducible inventory and run-group metadata are complete. Phase 8 no-fit
-scoring is complete with four approved software-trained artifacts and reports
-benign false positives only. The next task is Phase 10 final reporting,
-presentation, and demonstration. Hardware attack recall, TLS, A2A, and
+The reproducible final release and run-group splits are complete. It is a
+benign-only descriptive release; hardware attack recall, TLS, A2A, and
 retraining remain out of scope.

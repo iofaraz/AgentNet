@@ -190,9 +190,9 @@ Failed attacks are **kept on purpose**: a security system must notice an attempt
 
 **Trained models for the hardware side:** the four main detectors are saved as files in [`experiments/models/`](experiments/models/): `rf_network`, `xgb_network`, `rf_structural` and `xgb_structural`. Each file carries the list of features it reads (also in `models.json`). They were trained with the same code, data and random seed as the published results, and reproduce those results exactly; `python models/export.py` recreates them. They load in `scripts/evaluate_hardware_models.py` without retraining.
 
-**What's left:** physical hardware verification, diverse benign hardware sessions, and the
-run-grouped software-vs-hardware comparison. The checked-in software releases do not establish
-those hardware results.
+**What's left:** final Phase 10 reporting and presentation. The hardware release is a separate
+24-session benign physical dataset with run-grouped evaluation; it does not establish hardware
+attack recall or broad software-to-hardware generalization.
 
 ## Rules followed during the project
 

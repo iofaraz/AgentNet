@@ -54,7 +54,7 @@ session into a labelled, validated row of features, and prepare leakage-free tra
 | `models/final.py` | Reference detectors on the release (Phases 8–9 preview) |
 | `scripts/extract_hardware_features.py` | Hash-checks and extracts the hardware feature table |
 | `scripts/evaluate_hardware_shift.py` | Run-grouped descriptive software/hardware shift screen |
-| `dataset/processed/hardware/` | Generated hardware features, capture mapping, and validation reports; not a checked-in release |
+| `dataset/processed/release/agentnet-hardware-v1/` | Final benign-only hardware release with sessions, features, captures, splits, and validation metadata |
 
 ## 5. Testing Results
 
@@ -88,6 +88,6 @@ the Pi authorization boundary and zero physical actuation; they are not successf
 - Hardware PCAPs, labels, and generated feature tables remain outside the checked-in software release.
 
 ## 8. Next Phase
-The separate `agentnet-hardware-preliminary-v1` metadata and run-group inventory are complete.
+The separate `agentnet-hardware-v1` final metadata and run-group inventory are complete.
 Phase 8 no-fit hardware scoring is also complete using approved artifacts. The next phase is
 **Phase 10 — final hardware limitations, report, presentation, and demonstration**.

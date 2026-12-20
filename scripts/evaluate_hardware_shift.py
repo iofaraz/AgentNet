@@ -17,9 +17,9 @@ import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parent.parent
-DEFAULT_HARDWARE = REPO / "dataset/processed/hardware/hardware_features.csv"
+DEFAULT_HARDWARE = REPO / "dataset/processed/release/agentnet-hardware-v1/features.csv"
 DEFAULT_SOFTWARE = REPO / "dataset/processed/release/agentnet-software-v1/sessions.csv"
-DEFAULT_OUTPUT = REPO / "dataset/processed/hardware"
+DEFAULT_OUTPUT = REPO / "dataset/processed/hardware_evaluation"
 META = {"session_id", "run_id", "capture_file", "label", "class_label", "attack_id",
         "attack_variant", "outcome", "protocol", "transport", "environment", "kind",
         "start_time", "end_time", "method_sequence"}

@@ -42,7 +42,7 @@ changes were made.
   not rewritten. The two new denial-only rows have explicit packet/drop evidence and pass strict
   validation.
 - A separate generated hardware feature table now exists under
-  `dataset/processed/hardware/`; the checked-in software release remains unchanged. Working-copy
+  `dataset/processed/release/agentnet-hardware-v1/`; the checked-in software release remains unchanged. Working-copy
   PCAPs, labels, and generated feature tables remain uncommitted artifacts.
 
 ## Collection procedure implemented
