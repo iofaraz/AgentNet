@@ -1316,3 +1316,16 @@ Detection per attack, HTTPS network-only: AT-01 11%, AT-02 98%, AT-03 78%, AT-04
 2. Attacks that change the shape of the traffic stay visible under TLS (rug pull 98%, card spoofing 99%); attacks whose difference lies in content become nearly invisible (tool poisoning 11%, exfiltration 62%).
 3. Detectors do not transfer across transports (F1 ≈ 0.57 either way); training on both transports at once is no better than training on the matching one. A deployment must train on the transport it monitors.
 4. Timing matters most under TLS (top features: duration, longest gap, gap spread, byte and packet rates), but removing it costs little (0.80 → 0.79), so no single family carries the result.
+
+---
+
+### Hand-over — trained models as files (for the hardware side)
+
+**Why:** the hardware side's no-fit evaluator (`scripts/evaluate_hardware_models.py`) scores software-trained detectors on hardware sessions without retraining, but `models/final.py` kept only metrics, so no model files existed (their `REMAINING_WORK.md`, Phase 8).
+
+**What:** `models/export.py` trains the four main detectors with the same code, data, run-level split and seed as `models/final.py` and saves each as `experiments/models/<name>.joblib` = `{"model", "features", "name", "trained_on", "label", "random_seed"}`, the dictionary form the evaluator accepts; `models.json` lists each model's features and test scores. Every saved file is loaded back and re-scored: all four reproduce `experiments/final/results.json` exactly (RF/XGBoost network F1 0.774; RF/XGBoost structural F1 0.957/0.955). Sizes 125 KB – 3.3 MB.
+
+**Check:** the hardware table (24 sessions) contains every feature the models read (16 network, 52 structural). Run into a temporary folder, the evaluator loaded all four and scored all 24 sessions ("Status: complete"); the official hardware scoring and report are left to the hardware side.
+
+**Incident, caught before pushing:** the hardware side's update removed the captures section from `.gitignore` (to commit 85 small hardware captures), so `git add -A` staged ~13,000 local software captures and the intermediate feature tables in a local commit. It was undone before any push. Narrow ignore rules now exclude only software-side local data (`traffic/pcaps/*_software_*.pcapng`, the runner lock, server logs, `final_features*.csv`); no hardware-side file is affected.
+

@@ -188,6 +188,8 @@ Failed attacks are **kept on purpose**: a security system must notice an attempt
 - **Research paper:** `AgentNet-Research-Paper.docx` (6 pages, 7 graphs, written in plain language).
 - **Dataset guide:** [`docs/dataset-guide.md`](docs/dataset-guide.md). **Phase reports 5–7:** [`docs/phase-reports/`](docs/phase-reports/). **Every decision and test:** [`docs/software-worklog.md`](docs/software-worklog.md).
 
+**Trained models for the hardware side:** the four main detectors are saved as files in [`experiments/models/`](experiments/models/): `rf_network`, `xgb_network`, `rf_structural` and `xgb_structural`. Each file carries the list of features it reads (also in `models.json`). They were trained with the same code, data and random seed as the published results, and reproduce those results exactly; `python models/export.py` recreates them. They load in `scripts/evaluate_hardware_models.py` without retraining.
+
 **What's left:** physical hardware verification, diverse benign hardware sessions, and the
 run-grouped software-vs-hardware comparison. The checked-in software releases do not establish
 those hardware results.
