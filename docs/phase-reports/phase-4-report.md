@@ -69,8 +69,8 @@ confirms the Pi/ESP32 network is connected.
 ## Phase conclusion
 
 The initial safe collection, artifact verification, feature extraction, and descriptive shift screen
-are complete. Final hardware false-positive/generalization scoring remains pending because no
-serialized software-trained model artifact is present; no retraining is performed in this phase.
+are complete. No-fit hardware false-positive scoring is also complete using four approved serialized
+software-trained artifacts; no retraining was performed. Final reporting remains.
 
 ## Feature extraction and shift-screen implementation
 
@@ -93,7 +93,6 @@ The next-phase tooling is now implemented:
 
 `scripts/evaluate_hardware_models.py` is implemented as a no-fit evaluator. It accepts serialized
 software-trained estimators, verifies their declared numeric feature names, scores every hardware
-row, and reports results grouped by collection run. The repository currently contains no serialized
-estimators—only historical metrics and figures—so its executed result is **blocked**, not a model
-score. Supplying an approved model artifact is required before hardware false-positive scoring can
-be performed; retraining remains outside this phase.
+row, and reports results grouped by collection run. The repository contains four approved serialized
+estimators under `experiments/models/`; its executed result is **complete** for 24 benign sessions
+across four runs. The result reports false positives only; retraining remains outside this phase.

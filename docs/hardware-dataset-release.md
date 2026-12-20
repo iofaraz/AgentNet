@@ -49,9 +49,10 @@ detection.
 7. Keep unsupported hardware AT-05 and AT-06 out of the artifact while retaining
    them in the global software taxonomy and software dataset.
 
-## Next implementation task
+## Current status and next task
 
-Build a reproducible inventory and run-group metadata file for
-`agentnet-hardware-preliminary-v1`. This is the next feasible Phase 7 task.
-Phase 8 hardware scoring remains blocked until approved serialized software
-model artifacts and feature-name metadata are supplied.
+The reproducible inventory and run-group metadata are complete. Phase 8 no-fit
+scoring is complete with four approved software-trained artifacts and reports
+benign false positives only. The next task is Phase 10 final reporting,
+presentation, and demonstration. Hardware attack recall, TLS, A2A, and
+retraining remain out of scope.

@@ -94,4 +94,5 @@ The initial hardware benign-traffic slice is also complete and independently ver
 - Plaintext HTTP; an HTTPS recording is planned (Phase 9).
 
 ## 8. Next Phase
-**Phase 6 — Controlled Attack Scenario Implementation (software scope; hardware attack work remains intentionally out of scope)**
+**Phase 10 — Final evaluation, reporting, presentation, and demonstration; hardware attack recall,
+TLS, and A2A remain out of scope.**

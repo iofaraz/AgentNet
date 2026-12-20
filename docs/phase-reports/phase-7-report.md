@@ -88,6 +88,6 @@ the Pi authorization boundary and zero physical actuation; they are not successf
 - Hardware PCAPs, labels, and generated feature tables remain outside the checked-in software release.
 
 ## 8. Next Phase
-**Phase 7 continuation — build `agentnet-hardware-preliminary-v1` metadata and run-group inventory;**
-then **Phase 8 — baseline IDS hardware scoring only if approved serialized model artifacts become
-available**. Phase 10 remains the final hardware limitation and deliverable review.
+The separate `agentnet-hardware-preliminary-v1` metadata and run-group inventory are complete.
+Phase 8 no-fit hardware scoring is also complete using approved artifacts. The next phase is
+**Phase 10 — final hardware limitations, report, presentation, and demonstration**.

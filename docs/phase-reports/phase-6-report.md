@@ -149,4 +149,5 @@ and zero warnings. These are authorization-control observations, not successful
 physical attacks, and they establish no hardware attack recall.
 
 ## 8. Next Phase
-**Phase 7 — Separate preliminary hardware artifact integration (software release unchanged)**
+**Phase 10 — Final evaluation, reporting, presentation, and demonstration; hardware attack recall,
+TLS, and A2A remain out of scope.**

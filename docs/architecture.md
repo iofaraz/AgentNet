@@ -126,8 +126,9 @@ The initial safe MCP/HTTP slice is now physically verified: the Pi gateway is `1
 profiles and four benign collection runs have valid, hashed PCAP evidence. Two additional
 authorization-denial-only sessions are recorded in `H-DENY-01`; both are `Failed` attempts with
 zero physical actuation. Hardware feature extraction and descriptive domain-shift screening are
-complete in the generated hardware working set; final model scoring remains pending because no
-serialized software-trained model artifact is present.
+complete in the generated hardware working set; no-fit model scoring is complete for four approved
+serialized software-trained artifacts. The result is preliminary benign false-positive analysis,
+not hardware attack recall.
 
 ## 5. Technology Stack
 

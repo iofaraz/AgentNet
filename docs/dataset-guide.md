@@ -165,8 +165,9 @@ F1 0.80 on HTTPS (0.77 on plaintext); detectors trained on one transport do not 
 - One LLM (llama3.1 8B): how often attacks succeed against the AI is specific to this model.
 - 64% of attacks failed — measured, not forced; mostly AT-01 and AT-07, where the model resists.
 - The checked-in releases are software-only: 4,701 sessions per transport. The working copy has a
-  separate 24-session benign hardware table, but it is not a combined release and cannot establish
-  software-to-hardware generalization.
+  separate 24-session benign hardware table plus two failed authorization-denial attempts. It is not
+  a combined release; the four-detector no-fit result is preliminary benign false-positive analysis
+  and cannot establish hardware attack recall or broad software-to-hardware generalization.
 - 3 benign sessions were given up after three failed attempts; 146 attacks were undelivered (both recorded).
 - Site-policy features need configuration in a real deployment.
 

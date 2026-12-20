@@ -15,7 +15,8 @@ or changes to the software release.
 - [x] Manifest, hashes, PCAP readability, packet/drop evidence, and audit metadata checked.
 - [x] Hardware feature extraction: 24 rows × 65 numeric features, zero missing/duplicate rows.
 - [x] Descriptive software/hardware shift screen with protocol-matched benign MCP/HTTP software data.
-- [x] No-fit hardware model evaluation harness implemented.
+- [x] No-fit hardware model evaluation harness implemented and run against four approved
+  software-trained detector artifacts.
 - [x] Sequential offline hardware attack-boundary checks implemented and verified for the available
   gateway contract; unsupported A2A/exfiltration categories are explicitly not applicable.
 - [x] Phase reports and roadmap synchronized with the verified hardware evidence.
@@ -65,9 +66,11 @@ or changes to the software release.
 
 ### Phase 8 — Baseline scoring
 
-- [ ] Obtain approved serialized software-trained model artifacts and their feature-name metadata.
-- [ ] Run `scripts/evaluate_hardware_models.py` without fitting, grouped by complete collection run.
-- [ ] Report only benign false-positive behavior; hardware recall cannot be measured without attacks.
+- [x] Approved serialized software-trained detector artifacts and feature-name metadata are present
+  under `experiments/models/`.
+- [x] Run `scripts/evaluate_hardware_models.py` without fitting, grouped by complete collection run.
+- [x] Report only benign false-positive behavior; hardware recall cannot be measured without attacks.
+- [x] Hardware evaluation status is `complete`; four models scored 24 benign hardware sessions.
 
 ### Phase 9 — Protocol/TLS scope
 
@@ -76,7 +79,7 @@ or changes to the software release.
 
 ### Phase 10 — Final evaluation and deliverables
 
-- [ ] Complete hardware generalization scoring if model artifacts become available.
+- [x] Complete preliminary hardware false-positive scoring with the approved software artifacts.
 - [ ] Record limitations: benign hardware data plus two denial-only attempts, five hardware runs,
   profile/workflow mismatch, and no hardware attack recall.
 - [ ] Finalize combined project report, presentation, and demonstration without overstating hardware
@@ -89,3 +92,10 @@ or changes to the software release.
 - No successful attack execution, physical actuation, network reconfiguration, authentication
   changes, PCAP deletion, or session-ID reuse. The only live attack-labelled hardware evidence
   is authorization-denial attempts explicitly recorded as `Failed`.
+
+## Current next task
+
+Phase 10 final reporting is now the next implementable project task: consolidate the validated
+software results, hardware false-positive table, run-group limitations, and unsupported hardware
+scope into the final report/presentation/demo. Hardware TLS, A2A, new attacks, and retraining remain
+out of scope.

@@ -200,7 +200,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 7 — Network Traffic Collection and Dataset Creation
 
-**Status: Complete for software and initial hardware capture/feature integration; final hardware scoring pending model artifacts**
+**Status: Complete for software and preliminary hardware capture, feature integration, and no-fit scoring**
 
 **Objective:** Build a structured, labeled dataset from benign and attack traffic collected in software and hardware environments.
 
@@ -240,7 +240,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 8 — Baseline Intrusion Detection System
 
-**Status: Implemented and evidenced for the software baseline; no-fit hardware scoring harness ready, model artifacts pending**
+**Status: Implemented and evidenced for the software baseline; hardware no-fit scoring complete with approved artifacts**
 
 **Objective:** Establish baseline intrusion detection performance using conventional machine learning models.
 
@@ -300,7 +300,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 10 — Final Evaluation, Validation, and Project Deliverables
 
-**Status: Partially complete; hardware generalization scoring and final deliverables remain**
+**Status: Hardware scoring complete; final reporting, presentation, and demonstration remain**
 
 **Objective:** Perform comprehensive evaluation and prepare the final research contributions.
 
@@ -415,20 +415,21 @@ The project will be considered complete when:
 - Phases 8–9 — Reference baseline, protocol-aware, structural, HTTPS, and cross-transport experiments.
 
 **Current phase:**
-Hardware evidence and preliminary feature/shift work are complete. The project is completing the
-Phase 7 hardware artifact integration before the blocked Phase 8 scoring step. The hardware sample
+Hardware evidence and preliminary feature/shift work are complete. The project has completed the
+Phase 7 hardware artifact integration and Phase 8 no-fit scoring. The hardware sample
 is 24 valid benign MCP/HTTP sessions across four benign runs plus two physical authorization-denial
 attempts in `H-DENY-01`; both are `Failed` and produced zero physical actuation. The historical
 baseline is 12 valid sessions, not 11.
 
 **Highest-priority next milestone:**
-Keep the software release unchanged and finish the separate `agentnet-hardware-preliminary-v1`
-inventory. Then obtain approved serialized software-trained model artifacts before running the
-no-fit hardware evaluator by complete collection run. If artifacts are not supplied, retain the
-descriptive shift screen and denial-only evidence as the final hardware result for this scope.
+Keep the software release unchanged. The separate `agentnet-hardware-preliminary-v1` inventory and
+no-fit hardware scoring are complete. The next milestone is Phase 10 final reporting: consolidate
+software results, hardware false-positive results, run-group limitations, and unsupported hardware
+scope into the final report, presentation, and demonstration.
 
 **Evidence boundary:**
 The software release tables and experiment JSON files are available here; software PCAPs are
 referenced by checksum and stored outside git. Hardware manifest rows, capture logs, PCAPs, and
 generated feature tables exist in the working copy but are not part of the checked-in software
-release. Hardware model scoring is not claimed without model artifacts.
+release. Hardware model scoring is claimed only for the four approved serialized software-trained
+artifacts; it remains benign false-positive analysis, not hardware attack recall.
