@@ -1,0 +1,30 @@
+{
+  "cohen_kappa": null,
+  "evidence_errors": [
+    "MCP-H-B0002: missing packet/drop notes",
+    "MCP-H-B0003: missing packet/drop notes",
+    "MCP-H-B0006: missing packet/drop notes",
+    "MCP-H-B0007: missing packet/drop notes",
+    "MCP-H-B0008: missing packet/drop notes",
+    "MCP-H-B0009: missing packet/drop notes",
+    "MCP-H-B0010: missing packet/drop notes",
+    "MCP-H-B0011: missing packet/drop notes",
+    "MCP-H-B0012: missing packet/drop notes",
+    "MCP-H-B0013: missing packet/drop notes",
+    "MCP-H-B0014: missing packet/drop notes",
+    "MCP-H-B0015: missing packet/drop notes"
+  ],
+  "kappa_status": "blocked_no_reviewer_labels_supplied",
+  "physical_sessions": 28,
+  "reviewer_overlap": 0,
+  "rule_label_counts": {
+    "Attack": 9,
+    "Benign": 29
+  },
+  "rule_outcome_counts": {
+    "Failed": 9,
+    "N/A": 24,
+    "benign": 5
+  },
+  "simulator_sessions": 10
+}
