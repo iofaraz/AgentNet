@@ -14,7 +14,7 @@ from dataclasses import dataclass
 class Settings:
     mcp_host: str = "0.0.0.0"
     mcp_port: int = 8000
-    esp32_url: str = "http://192.168.10.20"
+    esp32_url: str = "http://192.168.10.205"
     esp32_token: str = ""
     operator_token: str = ""
     viewer_token: str = ""
