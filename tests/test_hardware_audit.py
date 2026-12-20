@@ -27,7 +27,12 @@ def test_empty_hardware_dataset_is_explicit(tmp_path):
     assert result.ok and result.hardware_rows == 0 and result.warnings
 
 
-def test_valid_hardware_capture_requires_hash_and_packet_evidence(tmp_path):
+def test_valid_hardware_capture_requires_hash_and_packet_evidence(tmp_path, monkeypatch):
+    # This test exercises manifest/hash/packet-note validation.  The fixture is
+    # only a minimal magic-header sample, so let the audit's documented
+    # capinfos-unavailable fallback handle it instead of depending on whether
+    # Wireshark happens to be installed on the test host.
+    monkeypatch.setattr("hardware_audit.shutil.which", lambda _name: None)
     manifest_path = tmp_path / "manifest.csv"
     capture_log = tmp_path / "hardware_capture_log.csv"
     capture_dir = tmp_path / "pcaps"
