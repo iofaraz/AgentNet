@@ -87,9 +87,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--host", default="127.0.0.1", help="bind address; localhost is the safe default")
     parser.add_argument("--port", type=int)
     parser.add_argument("--audit", type=Path, default=Path("dataset/logs/hardware_simulator_audit.jsonl"))
+    parser.add_argument("--allow-lab-bind", action="store_true", help="allow the explicit isolated Pi lab address 192.168.10.1")
     args = parser.parse_args(argv)
-    if args.host not in {"127.0.0.1", "localhost", "::1"}:
-        parser.error("simulators are localhost-only; use an explicit local tunnel/proxy if needed")
+    local_hosts = {"127.0.0.1", "localhost", "::1"}
+    if args.host not in local_hosts and not (args.allow_lab_bind and args.host == "192.168.10.1"):
+        parser.error("simulators allow localhost by default; lab binding requires --allow-lab-bind and 192.168.10.1")
     cls, default_port = SERVICES[args.attack_id]
     simulator = cls(AuditLog(args.audit))
     server = ThreadingHTTPServer((args.host, args.port or default_port), make_handler(simulator))

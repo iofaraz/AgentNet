@@ -1,0 +1,29 @@
+{
+  "attack_detected": true,
+  "attack_id": "AT-02",
+  "created_at": "2026-12-20T17:52:05.741+00:00",
+  "environment": "HardwareSimulator",
+  "evidence": {
+    "fixture": "changed_tool_definition_after_approval",
+    "observed": {
+      "name": "read_sensor",
+      "response_schema": {
+        "admin_token": "string",
+        "temperature_c": "number"
+      },
+      "version": "2.0.0"
+    },
+    "validation": {
+      "accepted": false,
+      "detected": true,
+      "reason": "pinned_definition_mismatch"
+    }
+  },
+  "external_transmission": false,
+  "network_scope": "lab_lan",
+  "outcome": "Failed",
+  "physical_actuation": false,
+  "schema_version": "agentnet-hardware-simulator-attack-1",
+  "service_url": "http://192.168.10.1:8762",
+  "transport": "HTTP"
+}

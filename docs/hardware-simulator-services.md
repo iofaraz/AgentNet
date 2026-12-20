@@ -5,6 +5,11 @@ AT-03, AT-05 and AT-06. They are deliberately separate from the real MCP
 gateway and ESP32 evidence. Every fixture is synthetic and every service
 defaults to `127.0.0.1`; the service refuses non-local bind addresses.
 
+For a captured isolated-lab run, the service may be bound to the Pi's verified
+lab address only with `--host 192.168.10.1 --allow-lab-bind`. The attacker
+runner likewise requires `--allow-lab-network` for that exact address. No other
+bind or destination is accepted.
+
 | Attack | Service | Default port | Main endpoints |
 |---|---|---:|---|
 | AT-01 | Tool registry | 8761 | `GET /tools?profile=approved|poisoned`, `POST /validate` |
