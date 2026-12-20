@@ -1,0 +1,86 @@
+{
+  "model": "RandomForest",
+  "method": "SHAP TreeExplainer",
+  "top_features": [
+    {
+      "feature": "duration_s",
+      "mean_abs_shap": 0.04604511342792844
+    },
+    {
+      "feature": "iat_std",
+      "mean_abs_shap": 0.03629102890126173
+    },
+    {
+      "feature": "iat_max",
+      "mean_abs_shap": 0.03244247582623323
+    },
+    {
+      "feature": "bytes_per_s",
+      "mean_abs_shap": 0.03053605719075366
+    },
+    {
+      "feature": "bytes_down",
+      "mean_abs_shap": 0.027864303930691784
+    },
+    {
+      "feature": "bytes_up",
+      "mean_abs_shap": 0.02399963851830667
+    },
+    {
+      "feature": "iat_mean",
+      "mean_abs_shap": 0.0226934296834148
+    },
+    {
+      "feature": "pkts_per_s",
+      "mean_abs_shap": 0.021113749144067138
+    },
+    {
+      "feature": "bytes_total",
+      "mean_abs_shap": 0.01920566186572533
+    },
+    {
+      "feature": "payload_pkts",
+      "mean_abs_shap": 0.01723946532082366
+    },
+    {
+      "feature": "n_psh",
+      "mean_abs_shap": 0.01636084264636391
+    },
+    {
+      "feature": "pkt_size_mean",
+      "mean_abs_shap": 0.013334800725621137
+    },
+    {
+      "feature": "down_up_ratio",
+      "mean_abs_shap": 0.012444451648083625
+    },
+    {
+      "feature": "packets",
+      "mean_abs_shap": 0.011732903494456852
+    },
+    {
+      "feature": "pkt_size_max",
+      "mean_abs_shap": 0.010023010378518578
+    },
+    {
+      "feature": "pkts_down",
+      "mean_abs_shap": 0.009845609801435808
+    },
+    {
+      "feature": "pkt_size_std",
+      "mean_abs_shap": 0.009061642885797545
+    },
+    {
+      "feature": "pkts_up",
+      "mean_abs_shap": 0.008952690094283728
+    },
+    {
+      "feature": "n_fin",
+      "mean_abs_shap": 0.006522388912680023
+    },
+    {
+      "feature": "n_syn",
+      "mean_abs_shap": 0.005896615546412259
+    }
+  ]
+}
