@@ -63,6 +63,32 @@ def verify_evidence_header() -> list[str]:
     ]
 
 
+def verify_external_corpus(root: Path) -> tuple[list[str], int]:
+    """Verify an external corpus folder using its SHA256SUMS.txt inventory."""
+    checksum_file = root / "SHA256SUMS.txt"
+    if not checksum_file.is_file():
+        return [f"external corpus has no {checksum_file.name}"], 0
+    problems: list[str] = []
+    checked = 0
+    for line_no, line in enumerate(checksum_file.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            expected, name = line.split(None, 1)
+        except ValueError:
+            problems.append(f"{checksum_file}:{line_no}: malformed checksum row")
+            continue
+        relative = name.lstrip("*").replace("/", "/")
+        target = root.joinpath(*relative.split("/"))
+        if not target.is_file():
+            problems.append(f"{relative}: missing external artifact")
+            continue
+        if sha256(target).lower() != expected.lower():
+            problems.append(f"{relative}: external SHA-256 mismatch")
+        checked += 1
+    return problems, checked
+
+
 def run(command: list[str], output_file: Path) -> int:
     result = subprocess.run(command, cwd=REPO, text=True, capture_output=True)
     output_file.write_text(result.stdout + result.stderr, encoding="utf-8")
@@ -75,6 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, help="output directory; defaults to experiments/rebuild/smoke")
     parser.add_argument("--skip-tests", action="store_true", help="skip pytest; useful for metadata-only checks")
     parser.add_argument("--full-tests", action="store_true", help="run every non-live test module; requires all pinned packages")
+    parser.add_argument("--external-root", type=Path, help="local external corpus containing SHA256SUMS.txt")
     args = parser.parse_args(argv)
     if not args.smoke:
         parser.error("P1 currently supports only the safe --smoke rebuild")
@@ -107,6 +134,26 @@ def main(argv: list[str] | None = None) -> int:
         problems.append("manifest validation failed")
     problems.extend(verify_release_checksums())
     problems.extend(verify_evidence_header())
+    external_checked = 0
+    external_manifest_returncode = None
+    if args.external_root:
+        external_root = args.external_root if args.external_root.is_absolute() else REPO / args.external_root
+        external_problems, external_checked = verify_external_corpus(external_root)
+        problems.extend(external_problems)
+        external_manifest = external_root / "labels" / "manifest.csv"
+        if not external_manifest.is_file():
+            problems.append(f"external corpus manifest missing: {external_manifest}")
+        else:
+            external_manifest_result = subprocess.run(
+                [sys.executable, "scripts/manifest.py", "validate", str(external_manifest)],
+                cwd=REPO, text=True, capture_output=True,
+            )
+            external_manifest_returncode = external_manifest_result.returncode
+            (output / "external_manifest_validation.txt").write_text(
+                external_manifest_result.stdout + external_manifest_result.stderr, encoding="utf-8"
+            )
+            if external_manifest_result.returncode:
+                problems.append("external corpus manifest validation failed")
 
     test_returncode = 0
     if not args.skip_tests:
@@ -130,6 +177,8 @@ def main(argv: list[str] | None = None) -> int:
         "release_target": "agentnet-expanded-v2",
         "mode": "smoke",
         "external_pcaps_required": False,
+        "external_corpus_checked_files": external_checked,
+        "external_manifest_validation_returncode": external_manifest_returncode,
         "manifest_validation_returncode": manifest_result.returncode,
         "pytest_returncode": test_returncode,
         "pytest_scope": "full non-live suite" if args.full_tests else "manifest contract tests",

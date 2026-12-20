@@ -25,6 +25,14 @@ python -m venv .venv
 
 The smoke rebuild does not require the external software PCAPs. It records the environment, validates the shared manifest, verifies checked-in release checksums, checks the evidence-index schema, and runs the dependency-light manifest contract tests.
 
+The local copy of the external software corpus is expected at `AgentNet-software/` when available. This directory is explicitly ignored by Git and must never be committed or pushed. To verify it without modifying the data, run:
+
+```powershell
+.venv\Scripts\python.exe scripts\rebuild.py --smoke --external-root AgentNet-software
+```
+
+This checks every path listed by `AgentNet-software/SHA256SUMS.txt` and validates the corpus manifest.
+
 After installing every pinned dependency, run the complete non-live suite with:
 
 ```powershell

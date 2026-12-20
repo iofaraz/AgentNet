@@ -1,0 +1,13 @@
+.git
+.git/**
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+AgentNet-software
+experiments/rebuild
+traffic/pcaps
+traffic/pcaps/**
+dataset/processed/final_features.csv
+dataset/processed/final_features_tls.csv

@@ -12,7 +12,7 @@ P0 freezes the current baseline, defines the evidence boundary, and creates the 
 | Create evidence-index template | Done | [`../dataset/labels/evidence_index.csv`](../dataset/labels/evidence_index.csv) |
 | Record proposal deviation D11 | Done | [`proposal-deviations.md`](proposal-deviations.md) |
 | Track all remaining review gaps | Done | Section below |
-| Obtain external software PCAP location/checksum access | Pending | User will provide the Google Drive location later; required before a full rebuild |
+| Obtain external software PCAP location/checksum access | Done | Local `AgentNet-software/` copy; 13,066 supplied checksums verified with zero mismatches |
 | Create a formal Git tag for the baseline | Optional | Owner may tag commit `24b4430` after review |
 
 ## P1 status

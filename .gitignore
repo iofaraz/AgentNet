@@ -39,3 +39,6 @@ dataset/processed/final_features_tls.csv
 
 # Rebuild reports are generated locally and should not be committed.
 experiments/rebuild/
+
+# Local copy of the external Google Drive software corpus; never commit or push.
+AgentNet-software/
