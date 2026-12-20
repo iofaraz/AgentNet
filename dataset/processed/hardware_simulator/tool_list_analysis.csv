@@ -1,0 +1,11 @@
+added_vs_baseline,added_vs_preceding,attack_id,baseline_metadata_hash,baseline_tool_names,current_tool_names,eligible,metadata_changed_vs_baseline,metadata_changed_vs_preceding,metadata_hash,preceding_tool_names,reason,removed_vs_baseline,removed_vs_preceding,scenario_attack_id,service_url,session_id
+,,AT-01,cfa7a46a321ffcc004286663938c6d9da2e82dd6f3b2232619b34c19be5b82f8,list_devices;read_sensor,list_devices;read_sensor,true,true,false,9328554f54f2fe6e611373743adabb1cf17a275edb9cb2708da5d59f13517d27,,compared_with_approved_baseline,,,AT-01,http://192.168.10.1:8761,SIM-H-AT01-0001
+,,AT-02,,,,false,,,,,not_tool_registry_scenario,,,AT-02,http://192.168.10.1:8762,SIM-H-AT02-0001
+,,AT-03,,,,false,,,,,not_tool_registry_scenario,,,AT-03,http://192.168.10.1:8763,SIM-H-AT03-0001
+,,AT-05,,,,false,,,,,not_tool_registry_scenario,,,AT-05,http://192.168.10.1:8765,SIM-H-AT05-0001
+,,AT-06,,,,false,,,,,not_tool_registry_scenario,,,AT-06,http://192.168.10.1:8766,SIM-H-AT06-0001
+,,AT-00,cfa7a46a321ffcc004286663938c6d9da2e82dd6f3b2232619b34c19be5b82f8,list_devices;read_sensor,list_devices;read_sensor,true,false,false,cfa7a46a321ffcc004286663938c6d9da2e82dd6f3b2232619b34c19be5b82f8,,compared_with_approved_baseline,,,AT-01,http://192.168.10.1:8761,SIM-H-B0001
+,,AT-00,,,,false,,,,,not_tool_registry_scenario,,,AT-02,http://192.168.10.1:8762,SIM-H-B0002
+,,AT-00,,,,false,,,,,not_tool_registry_scenario,,,AT-03,http://192.168.10.1:8763,SIM-H-B0003
+,,AT-00,,,,false,,,,,not_tool_registry_scenario,,,AT-05,http://192.168.10.1:8765,SIM-H-B0005
+,,AT-00,,,,false,,,,,not_tool_registry_scenario,,,AT-06,http://192.168.10.1:8766,SIM-H-B0006

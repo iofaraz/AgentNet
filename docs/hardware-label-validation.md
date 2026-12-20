@@ -37,3 +37,14 @@ python scripts/validate_hardware_labels.py \
 
 The current repository run reports the rule validation and deliberately marks
 kappa as pending until actual independent reviewer labels are supplied.
+
+The next hardware-only P4 analysis is generated with:
+
+```sh
+python scripts/hardware_toollist_analysis.py
+```
+
+It writes `dataset/processed/hardware_simulator/tool_list_analysis.csv`,
+comparing eligible simulator results with the approved tool-list baseline and
+the preceding approved result for the same service. Non-tool-list scenarios
+are retained and marked ineligible rather than silently discarded.
