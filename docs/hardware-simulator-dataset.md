@@ -16,7 +16,8 @@ Each run must have a PCAP, runner JSON, simulator audit JSONL, and a row in
 `dataset/processed/hardware_simulator/sessions.csv`. The row uses
 `environment=HardwareSimulator`, `network_scope=lab_lan` for the captured
 collection (localhost smoke tests use `loopback`),
-`physical_actuation=false`, and `external_transmission=false`. These labels
+`physical_actuation=false`, `external_transmission=false`, packet count,
+capture-drop count and a SHA-256 hash. These labels
 must never be copied into the main release manifest as physical ESP32 attacks.
 
 The simulator runner sends only synthetic fixtures to localhost. A detected

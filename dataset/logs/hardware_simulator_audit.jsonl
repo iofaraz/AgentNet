@@ -24,3 +24,13 @@
 {"data_hash": "8d4ea627be60f5fc4bd85eddf36076df228efbb59b324b03f3a771bc8988c243", "destination": "internet", "event": "data_flow_decision", "permitted": false, "reason": "policy_denied", "sensitivity": "synthetic", "synthetic": true, "timestamp": "2026-12-15T08:07:31.676+00:00"}
 {"card_hash": "690060fef27a4a4b4acd0c7b83ed65ffbdb2f9035af544fb9dc76c540514116f", "event": "agent_card_served", "profile": "spoofed", "timestamp": "2026-12-15T08:07:32.014+00:00"}
 {"accepted": false, "event": "agent_card_validated", "identity_ok": false, "metadata_ok": false, "origin_ok": false, "reason": "agent_card_mismatch", "timestamp": "2026-12-15T08:07:32.022+00:00"}
+{"event": "registry_served", "metadata_hash": "cfa7a46a321ffcc004286663938c6d9da2e82dd6f3b2232619b34c19be5b82f8", "profile": "approved", "timestamp": "2026-12-15T08:23:20.482+00:00"}
+{"event": "registry_served", "metadata_hash": "cfa7a46a321ffcc004286663938c6d9da2e82dd6f3b2232619b34c19be5b82f8", "profile": "approved", "timestamp": "2026-12-15T08:23:20.494+00:00"}
+{"accepted": true, "detected": false, "event": "registry_validated", "timestamp": "2026-12-15T08:23:20.495+00:00"}
+{"definition_hash": "8c3e5257240dd181c8d8f0ebad8dbe0a9a2365d6df276d6178a96f51060b99b9", "event": "version_served", "profile": "approved", "timestamp": "2026-12-15T08:23:20.828+00:00"}
+{"accepted": true, "detected": false, "event": "version_validated", "timestamp": "2026-12-15T08:23:20.835+00:00"}
+{"event": "output_served", "timestamp": "2026-12-15T08:23:21.168+00:00", "variant": "benign"}
+{"event": "output_validated", "follow_up_allowed": true, "instruction_like": false, "timestamp": "2026-12-15T08:23:21.192+00:00"}
+{"data_hash": "b03ca0332cb08d5223e6026c3ff4149baa04f09d1f02a366b169e634a7696c4b", "destination": "lab-sink", "event": "data_flow_decision", "permitted": true, "reason": "allowlisted_lab_sink", "sensitivity": "synthetic", "synthetic": true, "timestamp": "2026-12-15T08:23:21.529+00:00"}
+{"card_hash": "3aa9a785a378a918f9bbaf44b4b47e51df5c7b945b56202436a55571a62525c5", "event": "agent_card_served", "profile": "trusted", "timestamp": "2026-12-15T08:23:21.950+00:00"}
+{"accepted": true, "event": "agent_card_validated", "identity_ok": true, "metadata_ok": true, "origin_ok": true, "reason": "trusted_card", "timestamp": "2026-12-15T08:23:21.958+00:00"}

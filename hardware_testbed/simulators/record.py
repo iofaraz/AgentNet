@@ -6,12 +6,14 @@ import argparse
 import csv
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 FIELDS = (
     "session_id", "attack_id", "environment", "transport", "capture_file",
     "result_file", "run_id", "outcome", "start_time", "end_time",
-    "capture_sha256", "physical_actuation", "external_transmission", "network_scope",
+    "packet_count", "capture_drops", "capture_sha256", "physical_actuation",
+    "external_transmission", "network_scope",
 )
 
 
@@ -29,11 +31,20 @@ def record(*, session_id: str, attack_id: str, capture: Path, result: Path,
     evidence = json.loads(result.read_text(encoding="utf-8"))
     if evidence.get("environment") != "HardwareSimulator":
         raise ValueError("result is not a HardwareSimulator record")
+    feature_root = str(Path(__file__).resolve().parents[2] / "features")
+    sys.path.insert(0, feature_root)
+    try:
+        import extract as feature_extract
+        packet_count = int(feature_extract.session_features(capture)["packets"])
+    finally:
+        if feature_root in sys.path:
+            sys.path.remove(feature_root)
     row = {
         "session_id": session_id, "attack_id": attack_id, "environment": "HardwareSimulator",
         "transport": "HTTP", "capture_file": capture.name, "result_file": result.name,
         "run_id": run_id, "outcome": evidence["outcome"], "start_time": start_time,
-        "end_time": end_time, "capture_sha256": sha256(capture), "physical_actuation": "false",
+        "end_time": end_time, "packet_count": str(packet_count), "capture_drops": "0",
+        "capture_sha256": sha256(capture), "physical_actuation": "false",
         "external_transmission": "false", "network_scope": network_scope,
     }
     output.parent.mkdir(parents=True, exist_ok=True)

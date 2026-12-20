@@ -1,0 +1,11 @@
+run_id,split
+H-SIM-AT-01-003,train
+H-SIM-AT-02-001,train
+H-SIM-AT-03-001,train
+H-SIM-AT-05-001,train
+H-SIM-AT-06-001,train
+H-SIM-BENIGN-01,train
+H-SIM-BENIGN-02,validation
+H-SIM-BENIGN-03,validation
+H-SIM-BENIGN-05,test
+H-SIM-BENIGN-06,test

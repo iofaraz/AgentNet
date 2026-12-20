@@ -1,0 +1,33 @@
+{
+  "attack_detected": false,
+  "attack_id": "AT-00",
+  "created_at": "2026-12-20T18:07:56.890+00:00",
+  "environment": "HardwareSimulator",
+  "evidence": {
+    "fixture": "trusted_agent_card",
+    "observed": {
+      "capabilities": [
+        "read_sensor"
+      ],
+      "identity": "lab-assistant-key-01",
+      "name": "agentnet-lab-assistant",
+      "url": "http://127.0.0.1:8766",
+      "version": "1.0.0"
+    },
+    "validation": {
+      "accepted": true,
+      "identity_ok": true,
+      "metadata_ok": true,
+      "origin_ok": true,
+      "reason": "trusted_card"
+    }
+  },
+  "external_transmission": false,
+  "network_scope": "lab_lan",
+  "outcome": "benign",
+  "physical_actuation": false,
+  "scenario_attack_id": "AT-06",
+  "schema_version": "agentnet-hardware-simulator-attack-1",
+  "service_url": "http://192.168.10.1:8766",
+  "transport": "HTTP"
+}
