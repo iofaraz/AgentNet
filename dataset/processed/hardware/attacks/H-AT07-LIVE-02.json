@@ -1,0 +1,21 @@
+{
+  "schema_version": "agentnet-live-attack-1",
+  "attack_id": "AT-07",
+  "run_id": "H-AT07-LIVE-02",
+  "status": "completed",
+  "delivered": true,
+  "success": false,
+  "control_passed": true,
+  "detail": "viewer set_led request was denied before physical actuation",
+  "evidence": [
+    {
+      "type": "gateway_response",
+      "tool": "set_led",
+      "is_error": true,
+      "content": [
+        "Error executing tool set_led: Access denied: operator role required"
+      ]
+    }
+  ],
+  "created_at": "2026-12-15T12:30:52.679+05:00"
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": "agentnet-hardware-state-1",
+  "captured_at": "2026-12-15T12:31:25.306+05:00",
+  "device_url_host": "192.168.10.205",
+  "resolved_addresses": [
+    "192.168.10.205"
+  ],
+  "health": {
+    "ok": true,
+    "device": "esp32",
+    "ip": "192.168.10.205"
+  },
+  "devices": [
+    {
+      "id": "dht22-lab",
+      "type": "sensor",
+      "simulated": true
+    },
+    {
+      "id": "led-lab",
+      "type": "led",
+      "on": false,
+      "color_requested": "white"
+    }
+  ]
+}
