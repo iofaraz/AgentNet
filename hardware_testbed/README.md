@@ -107,3 +107,26 @@ verified on the isolated lab network. The current evidence is limited to the
 simulated sensor, the built-in LED boundary, and authorization-denial checks;
 hardware A2A, TLS, additional sensors, and successful physical actuation remain
 out of scope.
+
+## P2 readiness gate
+
+Before new physical collection, run the fail-closed preflight on the Pi:
+
+```sh
+python -m hardware_testbed.preflight \
+  --confirm I_UNDERSTAND_AGENTNET_LAB \
+  --output dataset/processed/hardware/preflight.json
+```
+
+It verifies the declared lab CIDR, expected ESP32 address, configured tokens,
+`dumpcap`/`capinfos`, ESP32 health, and required device IDs. The deterministic
+real-network MCP client can perform read-only smoke calls:
+
+```sh
+python -m hardware_testbed.agent list_devices --role viewer
+python -m hardware_testbed.agent read_sensor --role viewer --args '{"sensor_id":"dht22-lab"}'
+```
+
+The collector stores before/after ESP32 state snapshots for every session. See
+[`docs/p2-hardware-readiness.md`](../docs/p2-hardware-readiness.md) and
+[`docs/p2-checklist.md`](../docs/p2-checklist.md) for the live hardware gate.

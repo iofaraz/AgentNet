@@ -113,7 +113,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 4 — Physical Hardware Network Testbed
 
-**Status: Initial safe MCP/HTTP slice complete and verified; broader coverage optional**
+**Status: P2 software readiness implemented; physical operator gate and one fresh real benign run pending**
 
 **Objective:** Establish a physical network environment in which real devices communicate using the MCP and A2A protocols.
 
@@ -139,7 +139,7 @@ The collected traffic will be captured, analyzed, labeled, and converted into a 
 
 ### Phase 5 — Benign Traffic Generation
 
-**Status: Complete for software and preliminary hardware benign collection; hardware remains MCP/HTTP read-only**
+**Status: Complete for software and preliminary hardware benign collection; P2 adds preflight and state-evidence controls before new live collection**
 
 **Objective:** Generate a diverse collection of normal MCP and A2A network traffic from both software and physical hardware environments.
 

@@ -20,6 +20,11 @@ class Settings:
     viewer_token: str = ""
     audit_log: str = "dataset/logs/hardware_device_audit.jsonl"
     request_timeout_s: float = 3.0
+    lab_cidr: str = "192.168.10.0/24"
+    expected_esp32_ip: str = "192.168.10.205"
+    capture_interface: str = "wlan0"
+    live_confirmation: str = ""
+    allow_physical_actuation: bool = False
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -32,6 +37,11 @@ class Settings:
             viewer_token=os.getenv("AGENTNET_VIEWER_TOKEN", ""),
             audit_log=os.getenv("AGENTNET_HARDWARE_AUDIT_LOG", "dataset/logs/hardware_device_audit.jsonl"),
             request_timeout_s=float(os.getenv("AGENTNET_DEVICE_TIMEOUT", "3.0")),
+            lab_cidr=os.getenv("AGENTNET_LAB_CIDR", "192.168.10.0/24"),
+            expected_esp32_ip=os.getenv("AGENTNET_EXPECTED_ESP32_IP", "192.168.10.205"),
+            capture_interface=os.getenv("AGENTNET_CAPTURE_INTERFACE", "wlan0"),
+            live_confirmation=os.getenv("AGENTNET_LIVE_CONFIRM", ""),
+            allow_physical_actuation=os.getenv("AGENTNET_ALLOW_PHYSICAL_ACTUATION", "0") == "1",
         )
 
 
