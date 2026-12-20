@@ -24,5 +24,6 @@
   "raw_pcaps_included": false,
   "excluded_rows_included": false,
   "mock_attack_rows_included": false,
+  "separate_attack_artifact": "attacks/",
   "model_fitting": false
 }

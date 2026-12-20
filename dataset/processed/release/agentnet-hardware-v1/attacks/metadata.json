@@ -1,0 +1,15 @@
+{
+  "sessions": 50,
+  "scenarios": {
+    "AT-01": 10,
+    "AT-02": 10,
+    "AT-03": 10,
+    "AT-04": 10,
+    "AT-07": 10
+  },
+  "artifact_type": "authorized_offline_mock_interactions",
+  "physical_hardware": false,
+  "live_network": false,
+  "physical_actuation": false,
+  "model_fitting": false
+}

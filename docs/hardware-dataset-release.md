@@ -24,9 +24,11 @@ runs:
 - 24 benign read-only MCP/HTTP sessions across `H-PILOT-01` and `H-DIV-01` to
   `H-DIV-03`.
 
-The two physical authorization-denial attempts in `H-DENY-01`, all excluded
-captures, and all loopback mock attacks are provenance evidence only and are not
-included in the final release.
+The two physical authorization-denial attempts in `H-DENY-01` and all excluded
+captures are provenance evidence only and are not included in the final release.
+The release separately contains an `attacks/` artifact with 50 authorized offline
+mock interactions: ten each for AT-01, AT-02, AT-03, AT-04, and AT-07. These are
+not physical attacks and are never merged with the benign subset.
 
 The benign feature table remains the primary hardware shift-analysis input. The
 two denial-only rows may be included in a separate descriptive feature table,
