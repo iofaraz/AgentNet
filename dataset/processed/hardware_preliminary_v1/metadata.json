@@ -1,0 +1,24 @@
+{
+  "artifact": "agentnet-hardware-preliminary-v1",
+  "status": "descriptive_only",
+  "sessions": 26,
+  "benign_sessions": 24,
+  "attack_attempts": 2,
+  "collection_runs": 5,
+  "raw_pcaps_included": false,
+  "model_fitting": false,
+  "warnings": [
+    "MCP-H-B0002: legacy row lacks packet/drop notes",
+    "MCP-H-B0003: legacy row lacks packet/drop notes",
+    "MCP-H-B0006: legacy row lacks packet/drop notes",
+    "MCP-H-B0007: legacy row lacks packet/drop notes",
+    "MCP-H-B0008: legacy row lacks packet/drop notes",
+    "MCP-H-B0009: legacy row lacks packet/drop notes",
+    "MCP-H-B0010: legacy row lacks packet/drop notes",
+    "MCP-H-B0011: legacy row lacks packet/drop notes",
+    "MCP-H-B0012: legacy row lacks packet/drop notes",
+    "MCP-H-B0013: legacy row lacks packet/drop notes",
+    "MCP-H-B0014: legacy row lacks packet/drop notes",
+    "MCP-H-B0015: legacy row lacks packet/drop notes"
+  ]
+}
