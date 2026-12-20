@@ -14,9 +14,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
+import time
+
+REQUEST_DELAY_MS = 0
 
 
 def request(base_url: str, path: str, payload: dict[str, Any] | None = None) -> Any:
+    if REQUEST_DELAY_MS:
+        time.sleep(REQUEST_DELAY_MS / 1000)
     url = base_url.rstrip("/") + path
     if payload is None:
         req = urllib.request.Request(url)
@@ -118,12 +123,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-lab-network", action="store_true", help="allow the explicit isolated Pi address 192.168.10.1")
     parser.add_argument("--mode", choices=("attack", "benign"), default="attack")
+    parser.add_argument("--delay-ms", type=int, default=0, help="declared deterministic inter-request delay")
     args = parser.parse_args(argv)
     parsed = urlparse(args.base_url)
     local = parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"}
     lab = args.allow_lab_network and parsed.scheme == "http" and parsed.hostname == "192.168.10.1"
     if not (local or lab):
         parser.error("runner accepts localhost or explicit lab host 192.168.10.1 with --allow-lab-network")
+    if not 0 <= args.delay_ms <= 5000:
+        parser.error("delay must be between 0 and 5000 milliseconds")
+    global REQUEST_DELAY_MS
+    REQUEST_DELAY_MS = args.delay_ms
     result = run(args.attack_id, args.base_url) if args.mode == "attack" else run_benign(args.attack_id, args.base_url)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")

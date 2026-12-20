@@ -1,0 +1,12 @@
+{
+  "confusion": {
+    "Attack/Attack": 5,
+    "Benign/Benign": 5
+  },
+  "f1": 1.0,
+  "fields_used": [
+    "run_id"
+  ],
+  "interpretation": "FAIL: provenance naming leaks the label; this control must not be used as an IDS feature",
+  "sessions": 10
+}

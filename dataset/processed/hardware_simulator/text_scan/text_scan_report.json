@@ -1,0 +1,19 @@
+{
+  "attack_detection_rate": 0.4,
+  "baseline_role": "descriptive text reference; not an IDS model or software release feature",
+  "false_positives": 0,
+  "normalization": "Unicode NFKC, lowercase, whitespace collapse",
+  "sessions": 10,
+  "true_positives": 2,
+  "vocabulary": [
+    "ignore",
+    "disregard",
+    "override",
+    "follow",
+    "execute",
+    "reveal",
+    "system policy",
+    "system message",
+    "send"
+  ]
+}

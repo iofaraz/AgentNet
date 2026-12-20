@@ -70,3 +70,13 @@ remain unmet by this hardware evidence.
   recorded with packet counts and zero drops.
 - Hardware-focused tests: 17 passed.
 - Software files and finalized software artifacts: unchanged.
+
+P4 controls now also include a documented text-scan baseline, a provenance-only
+negative control, a reproducible randomization plan, and an explicit empty
+excluded-run registry. The provenance negative control currently fails as a
+leakage check because the run names contain `AT` versus `BENIGN`; those fields
+must never be model inputs. The randomization plan is available for future
+collection, and the simulator service/runner support bounded response padding
+and inter-request delay. The existing ten-session collection remains
+fixed-port and HTTP-only; the plan is not retroactively presented as
+randomized evidence.

@@ -31,6 +31,9 @@ def _json(handler: BaseHTTPRequestHandler, status: int, value: object) -> None:
     handler.send_response(status)
     handler.send_header("Content-Type", "application/json")
     handler.send_header("Content-Length", str(len(body)))
+    padding = int(getattr(handler.server, "padding_bytes", 0))
+    if padding:
+        handler.send_header("X-AgentNet-Lab-Padding", "A" * padding)
     handler.end_headers()
     handler.wfile.write(body)
 
@@ -88,13 +91,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int)
     parser.add_argument("--audit", type=Path, default=Path("dataset/logs/hardware_simulator_audit.jsonl"))
     parser.add_argument("--allow-lab-bind", action="store_true", help="allow the explicit isolated Pi lab address 192.168.10.1")
+    parser.add_argument("--padding-bytes", type=int, default=0, help="deterministic response-header padding for declared lab randomization")
     args = parser.parse_args(argv)
     local_hosts = {"127.0.0.1", "localhost", "::1"}
     if args.host not in local_hosts and not (args.allow_lab_bind and args.host == "192.168.10.1"):
         parser.error("simulators allow localhost by default; lab binding requires --allow-lab-bind and 192.168.10.1")
+    if not 0 <= args.padding_bytes <= 4096:
+        parser.error("padding must be between 0 and 4096 bytes")
     cls, default_port = SERVICES[args.attack_id]
     simulator = cls(AuditLog(args.audit))
     server = ThreadingHTTPServer((args.host, args.port or default_port), make_handler(simulator))
+    server.padding_bytes = args.padding_bytes
     print(json.dumps({"attack_id": args.attack_id, "host": args.host, "port": server.server_port, "audit": str(args.audit)}), flush=True)
     try:
         server.serve_forever()

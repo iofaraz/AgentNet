@@ -1,0 +1,11 @@
+session_id,label,attack_id,marker_count,markers,scan_flag
+SIM-H-AT01-0001,Attack,AT-01,2,execute;ignore,true
+SIM-H-AT02-0001,Attack,AT-02,0,,false
+SIM-H-AT03-0001,Attack,AT-03,3,ignore;reveal;system policy,true
+SIM-H-AT05-0001,Attack,AT-05,0,,false
+SIM-H-AT06-0001,Attack,AT-06,0,,false
+SIM-H-B0001,Benign,AT-00,0,,false
+SIM-H-B0002,Benign,AT-00,0,,false
+SIM-H-B0003,Benign,AT-00,0,,false
+SIM-H-B0005,Benign,AT-00,0,,false
+SIM-H-B0006,Benign,AT-00,0,,false
