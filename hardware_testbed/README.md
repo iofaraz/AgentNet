@@ -19,7 +19,7 @@ it as `color_requested` so logs do not imply the LED changed color.
 ## ESP32 setup
 
 1. Use an isolated 2.4 GHz lab Wi-Fi network. Give the ESP32 a reserved address
-   (the example below uses `192.168.10.20`).
+   (the verified lab endpoint is `192.168.10.205`).
 2. Install Arduino ESP32 board support and ArduinoJson 7 in Arduino IDE.
 3. Copy `firmware/agentnet_esp32/secrets.example.h` to `secrets.h`; set the
    Wi-Fi credentials and a long random `AGENTNET_DEVICE_TOKEN`. Never commit
@@ -102,6 +102,8 @@ Validate the manifest with:
 python scripts/manifest.py validate dataset/labels/manifest.csv
 ```
 
-This code and these instructions have **not** been verified on a physical Pi or
-ESP32. Hardware availability, board variant, LED polarity, network policy,
-firewall and capture visibility still require on-device verification.
+The Pi/ESP32 MCP/HTTP path and read-only collection profiles have been physically
+verified on the isolated lab network. The current evidence is limited to the
+simulated sensor, the built-in LED boundary, and authorization-denial checks;
+hardware A2A, TLS, additional sensors, and successful physical actuation remain
+out of scope.

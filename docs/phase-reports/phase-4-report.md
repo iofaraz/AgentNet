@@ -26,7 +26,7 @@ changes were made.
 
 ## Verified collection evidence
 
-- The Pi authoritative log contains 24 valid and 9 excluded hardware attempts. The historical
+- The Pi authoritative log contains 26 valid and 9 excluded hardware attempts. The historical
   `H-PILOT-01` run contains 12 valid sessions (not 11); the new collection contains four valid
   profiles in each of `H-DIV-01`, `H-DIV-02`, and `H-DIV-03`.
 - The profiles are inventory, sensor-only, discovery-then-sensor, and repeated sensor reads with
@@ -36,10 +36,11 @@ changes were made.
   capture filter was `host 192.168.10.1 or host 192.168.10.205` on `wlan0`.
 - Failed attempts were preserved and recorded as excluded, including the authentication-mismatch
   and client-startup attempts. No session ID or PCAP was reused.
-- The Pi and local manifests validate with 12,736 sessions and zero errors or warnings. The local
-  audit reports 24 valid and 9 excluded hardware rows. Strict packet-evidence mode still reports
+- The Pi and local manifests validate with 12,738 sessions and zero errors or warnings. The local
+  audit reports 26 valid and 9 excluded hardware rows. Strict packet-evidence mode still reports
   12 historical-row warnings because their old notes predate packet/drop fields; those notes were
-  not rewritten.
+  not rewritten. The two new denial-only rows have explicit packet/drop evidence and pass strict
+  validation.
 - A separate generated hardware feature table now exists under
   `dataset/processed/hardware/`; the checked-in software release remains unchanged. Working-copy
   PCAPs, labels, and generated feature tables remain uncommitted artifacts.

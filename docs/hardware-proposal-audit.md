@@ -28,7 +28,7 @@ testbed.
 | ESP32 firmware | `/api/devices`, `/api/sensors/dht22-lab`, and `/api/led`; generated sensor values and the built-in LED | No physical actuation is permitted for this audit; no buzzer/relay/servo exists in the firmware |
 | Existing benign collection | Pi `192.168.10.1`, ESP32 `192.168.10.205`, capture on Pi `wlan0`, filter `host 192.168.10.1 or host 192.168.10.205`; 24 valid read-only sessions across H-PILOT-01 and H-DIV-01..03 | The safe benign hardware slice is physically evidenced |
 | Existing hardware attack work | Offline boundary checks for AT-01..AT-04 and AT-07; 50 loopback mock sessions, 10 per retained scenario | These are mock/offline repeatability evidence, not real-world hardware attacks |
-| Capture/session controls | `hardware_testbed.sessions` reserves IDs and hashes captures; `scripts/capture.py` verifies readiness, packet count, drops, completion and SHA-256; `manifest.py` validates schema | The same controls can be used for an explicitly authorized live denial-only run |
+| Capture/session controls | `hardware_testbed.sessions` reserves IDs and hashes captures; `scripts/capture.py` verifies readiness, packet count, drops, completion and SHA-256; `manifest.py` validates schema | These controls were used for the H-DENY-01 denial-only run |
 | Software implementation | The software testbed has MCP and A2A implementations and all seven scenario drivers | Software AT-05 and AT-06 remain in scope and are not deleted or relabeled |
 
 ## Scenario decision

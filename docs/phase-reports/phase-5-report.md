@@ -74,19 +74,22 @@ sessions so that time-of-day load cannot reveal the label.
 
 The initial hardware benign-traffic slice is also complete and independently verified:
 
-- 24 valid MCP/HTTP Hardware sessions across `H-PILOT-01`, `H-DIV-01`, `H-DIV-02`, and `H-DIV-03`.
+- 24 valid benign MCP/HTTP Hardware sessions across `H-PILOT-01`, `H-DIV-01`, `H-DIV-02`, and `H-DIV-03`.
+- Two separate physical authorization-denial attempts were later recorded in `H-DENY-01`; both
+  have `Failed` outcomes and zero physical actuation.
 - Four read-only profiles were used: inventory, sensor-only, discovery-then-sensor, and repeated
   sensor reads with varied intervals.
 - Nine failed attempts were preserved as excluded records; no IDs or PCAPs were reused.
 - Captures were taken on Pi `wlan0` with the Pi/ESP32 host filter, hashed, readable, and recorded
   with run IDs and timestamps.
-- Hardware traffic is MCP/HTTP only; no A2A, attack traffic, or physical actuation was collected.
+- Hardware traffic is MCP/HTTP only; no A2A or successful attack traffic was collected, and no
+  physical actuation occurred.
 
 ## 7. Limitations
 
 - The software and hardware samples have different workflow and network paths; they are not one
   homogeneous training corpus.
-- Hardware has only four collection runs and remains preliminary.
+- Hardware has five collection runs and remains preliminary.
 - One LLM; other models would phrase and chain tasks differently.
 - Plaintext HTTP; an HTTPS recording is planned (Phase 9).
 

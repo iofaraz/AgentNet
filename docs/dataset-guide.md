@@ -8,8 +8,8 @@ captured in an isolated software testbed, with a packet capture behind it.
 > **Status:** software environment, plaintext HTTP (`agentnet-software-v1`) and HTTPS
 > (`agentnet-software-tls-v1`, section 8b). The hardware sessions (ESP32 / Raspberry Pi testbed) are a
 > separate, preliminary collection in roadmap Phase 4/5. The checked-in releases remain software-only;
-> the working copy currently has 24 valid benign hardware rows and a generated, non-release hardware
-> feature table under `dataset/processed/hardware/`.
+> the working copy currently has 24 valid benign hardware rows plus two failed authorization-denial
+> attempts, and a separate descriptive hardware artifact under `dataset/processed/hardware_preliminary_v1/`.
 
 ---
 

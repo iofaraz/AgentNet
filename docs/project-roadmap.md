@@ -415,15 +415,17 @@ The project will be considered complete when:
 - Phases 8–9 — Reference baseline, protocol-aware, structural, HTTPS, and cross-transport experiments.
 
 **Current phase:**
-Hardware evidence and preliminary feature/shift work are complete. The project is at the hardware
-portion of Phase 8/10: final model scoring is pending approved serialized model artifacts. The
-hardware sample is 24 valid benign MCP/HTTP sessions across four collection runs; the historical
+Hardware evidence and preliminary feature/shift work are complete. The project is completing the
+Phase 7 hardware artifact integration before the blocked Phase 8 scoring step. The hardware sample
+is 24 valid benign MCP/HTTP sessions across four benign runs plus two physical authorization-denial
+attempts in `H-DENY-01`; both are `Failed` and produced zero physical actuation. The historical
 baseline is 12 valid sessions, not 11.
 
 **Highest-priority next milestone:**
-Keep the software release unchanged and obtain approved serialized software-trained model artifacts,
-then run the no-fit hardware evaluator by complete collection run. If artifacts are not supplied,
-retain the current descriptive shift screen as the final hardware result for this scope.
+Keep the software release unchanged and finish the separate `agentnet-hardware-preliminary-v1`
+inventory. Then obtain approved serialized software-trained model artifacts before running the
+no-fit hardware evaluator by complete collection run. If artifacts are not supplied, retain the
+descriptive shift screen and denial-only evidence as the final hardware result for this scope.
 
 **Evidence boundary:**
 The software release tables and experiment JSON files are available here; software PCAPs are

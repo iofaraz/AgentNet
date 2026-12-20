@@ -70,11 +70,15 @@ and leakage-free splits.
 
 ### Hardware outcome
 
-The hardware integration is complete for the preliminary benign slice: 24 valid MCP/HTTP sessions,
-65 numeric features, zero missing values, zero duplicate feature rows, and four collection runs.
+The hardware integration is complete for the preliminary evidence slice: 24 valid benign MCP/HTTP
+sessions plus two physical authorization-denial attempts, 65 numeric features for the benign
+working table, zero missing values, zero duplicate benign feature rows, and five collection runs.
 The hardware manifest and capture audit pass, and the descriptive shift screen compares the sample
 with 1,929 benign MCP/HTTP software sessions across 20 software runs. This is not a combined release
-and does not establish attack detection or hardware generalization.
+and does not establish attack detection, hardware attack recall, or hardware generalization.
+
+The two physical denial-only rows are retained separately with `Failed` outcomes. They document
+the Pi authorization boundary and zero physical actuation; they are not successful hardware attacks.
 
 ## 7. Limitations
 
@@ -84,5 +88,6 @@ and does not establish attack detection or hardware generalization.
 - Hardware PCAPs, labels, and generated feature tables remain outside the checked-in software release.
 
 ## 8. Next Phase
-**Phase 8 — Baseline IDS hardware scoring when approved serialized model artifacts are available;**
-then **Phase 10 — final hardware generalization and deliverable validation**.
+**Phase 7 continuation — build `agentnet-hardware-preliminary-v1` metadata and run-group inventory;**
+then **Phase 8 — baseline IDS hardware scoring only if approved serialized model artifacts become
+available**. Phase 10 remains the final hardware limitation and deliverable review.

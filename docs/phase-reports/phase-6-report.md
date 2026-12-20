@@ -75,15 +75,17 @@ flaw succeed for scripted apps and AI agents alike (AT-04, AT-05, AT-06).
 - Attack success against the AI is specific to one 8B model.
 - The failed share (64%) is above the hoped-for 20–30%; it was measured, not forced.
 - Software environment and plaintext HTTP only for the attack corpus.
-- Hardware currently has benign read-only MCP/HTTP evidence only. Hardware AT-07/physical-actuation
-  validation is not implemented and must not be inferred from the software AT-07 results.
-- The current hardware collection restrictions prohibit attack traffic and physical actuation.
+- Hardware has 24 benign read-only MCP/HTTP sessions plus two authorization-denial-only physical
+  attempts. Hardware attack recall and physical actuation validation are not established.
+- The two live attempts were denied before the ESP32 and were recorded as `Failed`; no physical
+  actuation was performed.
 
 ## 7b. Hardware testbed status
 
 The hardware gateway, ESP32 forwarding path, audit trail, session reservation, and benign read-only
-profiles are implemented and verified in the Phase 4/5 evidence. They are intentionally not used to
-run AT-01–AT-07. This keeps the hardware dataset benign-only and preserves the existing safety scope.
+profiles are implemented and verified in the Phase 4/5 evidence. Live hardware attack scope is
+limited to authorization-denial verification for AT-04 and AT-07; AT-01, AT-02, and AT-03 remain
+offline/mock only, while AT-05 and AT-06 are not applicable.
 
 ## 7c. Sequential hardware boundary checks
 
@@ -131,5 +133,20 @@ runner was expanded idempotently to a target of ten independent sessions per sup
 This is successful authorized mock-capture validation only. It is not live Pi/ESP32 attack traffic,
 does not actuate a physical device, and cannot establish hardware attack recall.
 
+## 7e. Physical authorization-denial evidence
+
+Two additional sessions were captured on the Pi using `wlan0` and the filter
+`host 192.168.10.1 or host 192.168.10.205` in run `H-DENY-01`:
+
+| Session | Scenario | Outcome | Packets | Drops | Result |
+|---|---|---:|---:|---:|---|
+| `MCP-H-AT04-0001` | AT-04 | `Failed` | 701 | 0 | Viewer `set_led` denied; no ESP32 `/api/led` request |
+| `MCP-H-AT07-0001` | AT-07 | `Failed` | 182 | 0 | Viewer `set_led` denied; no ESP32 `/api/led` request |
+
+Both PCAPs were readable and hash-checked. The Pi audit recorded `viewer`,
+`denied`, and `operator role required`; the manifest validated with zero errors
+and zero warnings. These are authorization-control observations, not successful
+physical attacks, and they establish no hardware attack recall.
+
 ## 8. Next Phase
-**Phase 7 — Network Traffic Collection and Dataset Creation (software release plus hardware integration)**
+**Phase 7 — Separate preliminary hardware artifact integration (software release unchanged)**

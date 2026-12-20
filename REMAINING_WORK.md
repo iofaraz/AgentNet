@@ -9,6 +9,8 @@ or changes to the software release.
 - [x] Pi gateway and ESP32 forwarding path verified on the isolated network.
 - [x] Four read-only MCP profiles implemented and collected.
 - [x] 24 valid benign MCP/HTTP hardware sessions across four collection runs.
+- [x] Two additional physical authorization-denial sessions in `H-DENY-01` (AT-04 and AT-07),
+  both `Failed` attempts with zero physical actuation; these are not successful hardware attacks.
 - [x] Failed attempts preserved as excluded; no session or PCAP reuse.
 - [x] Manifest, hashes, PCAP readability, packet/drop evidence, and audit metadata checked.
 - [x] Hardware feature extraction: 24 rows × 65 numeric features, zero missing/duplicate rows.
@@ -45,15 +47,21 @@ or changes to the software release.
   AT-02, AT-03, AT-04, and authorization-denial-only AT-07, across 10 run IDs.
 - [x] Validate the separate manifest, strict hardware audit, hashes, zero drops, outcome separation,
   and compatibility with the 80-column software feature schema.
-- [ ] Live Pi/ESP32 attack traffic and physical-actuation validation remain intentionally excluded.
+- [x] Live Pi/ESP32 denial-only evidence collected for AT-04 and AT-07; no operator token,
+  ESP32 LED request, or physical actuation was used. These rows are `Failed` attempts.
 - [ ] The offline checks must not be described as hardware attack captures or attack recall evidence.
 
 ### Phase 7 — Dataset integration
 
-- [ ] Decide whether a separately versioned hardware release is needed. The current generated
-  hardware table is not merged into `agentnet-software-v1` and must remain separate.
-- [ ] Preserve raw hardware PCAPs and generated labels outside git unless a deliberate artifact
-  storage policy is approved.
+- [x] Decide on a separately versioned preliminary hardware artifact: `agentnet-hardware-preliminary-v1`.
+  It remains separate from `agentnet-software-v1`, contains descriptive/validation data only,
+  and is not a training release.
+- [x] Synchronize the two verified physical denial-only rows and their hashes into the local
+  hardware evidence inventory without changing software rows.
+- [x] Build the reproducible `agentnet-hardware-preliminary-v1` inventory and run-group metadata
+  with hash-checked captures, no raw PCAP copies in the artifact, and no model fitting.
+- [x] Preserve raw hardware PCAPs outside the software release; new physical PCAPs remain
+  uncommitted and are referenced by hash.
 
 ### Phase 8 — Baseline scoring
 
@@ -69,8 +77,8 @@ or changes to the software release.
 ### Phase 10 — Final evaluation and deliverables
 
 - [ ] Complete hardware generalization scoring if model artifacts become available.
-- [ ] Record limitations: benign-only hardware data, four hardware runs, profile/workflow mismatch,
-  and no hardware attack recall.
+- [ ] Record limitations: benign hardware data plus two denial-only attempts, five hardware runs,
+  profile/workflow mismatch, and no hardware attack recall.
 - [ ] Finalize combined project report, presentation, and demonstration without overstating hardware
   evidence.
 
@@ -78,5 +86,6 @@ or changes to the software release.
 
 - No changes to the existing software release dataset.
 - No model retraining in the current hardware scope.
-- No attack traffic, physical actuation, network reconfiguration, authentication changes, PCAP
-  deletion, or session-ID reuse.
+- No successful attack execution, physical actuation, network reconfiguration, authentication
+  changes, PCAP deletion, or session-ID reuse. The only live attack-labelled hardware evidence
+  is authorization-denial attempts explicitly recorded as `Failed`.
