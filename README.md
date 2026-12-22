@@ -204,7 +204,7 @@ What was added:
 |---|---|
 | **H1:** do protocol clues beat traffic-only? | **Yes.** F1 0.96 vs 0.77; the gain is +0.18, with a 95% interval of +0.11 to +0.26. |
 | **H2:** on HTTPS, does a packet-sequence model beat the size/timing summary? | **Not shown.** F1 0.78 vs 0.80; the interval of the difference (−0.05 to +0.02) includes zero. Combining both gives a small real gain: 0.82 (+0.02). |
-| **H3:** does the software model work on hardware? | **Can't be tested yet.** There are only 5 hardware attack sessions (the rule needs 30), and the software model wrongly flags 58% of the real hardware's normal sessions. So it **does not** carry over as-is. |
+| **H3:** does the software model work on hardware? | **Can't be tested yet.** There are only 5 hardware attack sessions (the rule needs 30), and the software models wrongly flag 3 to 12 of the 24 normal sessions from the real hardware (best: XGBoost with behaviour clues, 3). So they **do not** carry over as-is. |
 | Which attack is it? (8 classes) | Macro-F1 **0.89** with protocol clues; 0.59 from traffic only (plaintext or HTTPS). Hardest to tell apart: AT-03 vs AT-07. |
 | Train on plaintext, test on HTTPS | Sequence model **F1 0.82**, against 0.56 for the summary model. Packet order survives encryption better than totals do. |
 

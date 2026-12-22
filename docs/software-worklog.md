@@ -1357,7 +1357,7 @@ Detection per attack, HTTPS network-only: AT-01 11%, AT-02 98%, AT-03 78%, AT-04
 |---|---|
 | H1 | Supported. ΔF1 +0.183, CI [+0.109, +0.262]. |
 | H2 | Inconclusive. CNN vs RF aggregate on TLS: ΔF1 −0.018, CI [−0.053, +0.020]. Fusion is +0.019, CI [+0.006, +0.031] (a secondary comparison). |
-| H3 | Not testable: 5 hardware attack and 29 hardware benign sessions. Descriptive only: the software RF flags 14 of the 24 physical benign sessions (58%). |
+| H3 | Not testable: 5 hardware attack and 29 hardware benign sessions. Descriptive only: the software RF flags 14 of the 24 physical benign sessions with the pre-registered ≥ 0.5 rule. Two of them score exactly 0.5, so the partner evaluator (which uses `predict`, i.e. > 0.5) counts 12. Both counts are correct. |
 
 **Other findings**
 - **Cross-transport:** the sequence CNN transfers much better than aggregate features.
