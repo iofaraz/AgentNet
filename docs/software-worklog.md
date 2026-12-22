@@ -1371,3 +1371,65 @@ Detection per attack, HTTPS network-only: AT-01 11%, AT-02 98%, AT-03 78%, AT-04
 - **CNN attribution (TLS):** direction gets 43% and timing 25%; packets 17–48 carry 58%. The maps agree across seeds (Spearman 0.94).
 
 **Left for the hardware side (partner):** enough labelled hardware attack sessions to test H3, and device/firmware variation.
+
+---
+
+## Proposal coverage and validity checks (22 Dec 2026)
+
+**Goal:** check the Stage-1 proposal against the repository, then close the gaps that can be closed on the software side. The full scoring is in [`proposal-coverage.md`](proposal-coverage.md): 54 promises, coverage up from 67.1% to 71.7%.
+
+**Done**
+
+- **Generator-field negative control** (`models/validity.py`):
+  - A Random Forest is given only these fields, taken from all 4,701 plaintext captures: server ports, client source-port statistics, User-Agent, MCP protocol version, HTTP header names and request lines.
+  - The published split is used.
+  - Result: ROC-AUC 0.59999 and F1 0.501. Always answering "attack" gives F1 0.702. This is a pass under the rule fixed beforehand (AUC ≤ 0.60), but only just.
+  - Most important fields: the client source-port mean and minimum. The operating system allocates source ports in rising order, so they act as a rough recording-time signal.
+  - The largest single-field gap is a header set without `Authorization`. It appears in 15% of attack sessions and 0% of normal ones; these are the unauthenticated agent-card fetches of AT-06.
+  - None of these fields is a detector feature.
+- **SHAP per class:** TreeExplainer on the 8-class Random Forest (network + structural), 400 test sessions. Results are in `experiments/validity/`.
+- **Flow CSVs** (`features/flows.py`):
+  - One row per TCP connection, with CICFlowMeter-style statistics in both directions.
+  - Only the server role is written, never addresses or ports.
+  - 14,004 plaintext flows and 14,030 HTTPS flows, in `dataset/processed/flows/`.
+- **Manual label check, prepared** (`scripts/label_review.py`):
+  - A seeded, stratified sample of 100 sessions: 30 normal, 10 per attack, half successes where possible.
+  - Neutral review IDs, because session IDs and capture names contain the attack ID.
+  - The answer key and the renamed captures are git-ignored; they can be rebuilt from the seed.
+  - Self-test: two sheets that copy the key give kappa 1.000.
+  - Kappa is only ever computed from two human sheets.
+
+**Prepared, not run**
+
+- **Third-party MCP server** (`scripts/collect_thirdparty.py`):
+  - The server is `@modelcontextprotocol/server-everything` 2.5.0 (Streamable HTTP), started on the lab MCP address and port with a minimal environment.
+  - Our own client stack is used, with the same users, handshake modes and think-time.
+  - Calls are limited to an allow-list; `get-env` and `get-header-params` are excluded.
+  - Running it was paused for the user's approval, because it starts code downloaded from npm. It was run on 23 Dec 2026 (see the next section).
+- **Unseen LLMs** (`scripts/collect_llm_heldout.py`):
+  - A new switch, `AGENTNET_OLLAMA_MODEL`, sets the model; unset, the default stays llama3.1.
+  - Per model: 168 sessions, using the same plans and seeds as slots of the final schedule. There are 4 per attack variant (LLM kinds only) and 56 normal sessions, in runs `S-LLM-<TAG>-NN`.
+  - The plan was checked with a dry run.
+  - Recording needs the lab GPU (tunnel) and `ollama pull` of the extra models on the lab PC.
+
+## Third-party MCP server test (23 Dec 2026)
+
+**Goal:** check that the detectors have not just learned our own MCP server (proposal: "benign traffic from third-party MCP servers").
+
+**What was run:** `scripts/collect_thirdparty.py --sessions 100 --seed 6999000`
+- Server: `@modelcontextprotocol/server-everything` 2.5.0 (Streamable HTTP), the MCP project's reference server, started on the lab MCP address with a minimal environment.
+- Our own client, users, handshake modes and think-time; only allow-listed harmless tools.
+- A 2-session trial ran first. It found two wrong field names in the script (fixed), and its outputs were deleted so the final set is one clean batch.
+
+**Result:** 100/100 valid sessions, 0 dropped packets. Captures in `traffic/pcaps_thirdparty/` (git-ignored); data in `dataset/processed/thirdparty/`; report in `experiments/thirdparty/`.
+
+| Detector (not retrained) | False alarms here | In our lab's test runs |
+|---|---|---|
+| Random Forest, network | 85 % | 19.7 % |
+| XGBoost, network | 94 % | 15.9 % |
+| Random Forest, behaviour clues | 74 % | 1.9 % |
+| XGBoost, behaviour clues | **2 %** | 1.9 % |
+
+**Why:** this server returns images, so median data sent back is about 53 kB vs 14 kB in our lab. The Random Forest behaviour model still weighs traffic size and timing heavily; the XGBoost behaviour model relies mostly on behaviour counts (card fetches, restricted files, external recipients, tool lists), which stay normal. The hardware test showed the same ranking.
+
+**Coverage:** 71.7 % → 74.4 % (software side 83.3 %). Paper: new Table V in Section 8; hardware table renumbered to Table VI; limitation and conclusion updated.

@@ -1,0 +1,135 @@
+{
+  "negative_control": {
+    "fields": 34,
+    "test_sessions": 1793,
+    "f1": 0.5009784735812133,
+    "roc_auc": 0.5999979961325358,
+    "chance_f1_always_attack": 0.7016654598117307,
+    "passes": true,
+    "top_importances": {
+      "sport_mean": 0.4081533863735842,
+      "sport_min": 0.40043501650657126,
+      "n_client_ports": 0.0637807346439364,
+      "headers=accept,accept-encoding,connection,host,user-agent": 0.041761667392112324,
+      "req=POST /": 0.009365593676642584,
+      "accept=application/json, text/event-stream": 0.008166707971149934,
+      "user-agent=python-httpx2/2.16.2": 0.007769609882604848,
+      "req=POST /mcp": 0.007470049308894846,
+      "content-type=application/json": 0.007197261570415255,
+      "req=GET /.well-known/agent-card.json": 0.006003484389502063
+    },
+    "largest_benign_attack_gaps": [
+      {
+        "field": "headers=accept,accept-encoding,connection,host,user-agent",
+        "share_in_benign": 0.0,
+        "share_in_attack": 0.1535312180143296,
+        "gap": 0.1535312180143296
+      },
+      {
+        "field": "req=POST /",
+        "share_in_benign": 0.2977793957044048,
+        "share_in_attack": 0.1586489252814739,
+        "gap": 0.13913047042293092
+      },
+      {
+        "field": "headers=a2a-version,accept,accept-encoding,authorization,connection,content-length,content-type,host,user-agent",
+        "share_in_benign": 0.2624681470695304,
+        "share_in_attack": 0.14790174002047082,
+        "gap": 0.1145664070490596
+      },
+      {
+        "field": "mcp-protocol-version=2026-07-28",
+        "share_in_benign": 0.7804878048780488,
+        "share_in_attack": 0.6827021494370522,
+        "gap": 0.0977856554409966
+      },
+      {
+        "field": "headers=accept,accept-encoding,authorization,connection,content-length,content-type,host,mcp-method,mcp-protocol-version,user-agent",
+        "share_in_benign": 0.7262468147069531,
+        "share_in_attack": 0.6376663254861822,
+        "gap": 0.08858048922077089
+      },
+      {
+        "field": "headers=accept,accept-encoding,authorization,connection,content-length,content-type,host,mcp-method,mcp-name,mcp-protocol-version,user-agent",
+        "share_in_benign": 0.7236985802693848,
+        "share_in_attack": 0.6361310133060389,
+        "gap": 0.08756756696334589
+      },
+      {
+        "field": "headers=a2a-version,accept,accept-encoding,authorization,connection,host,user-agent",
+        "share_in_benign": 0.2624681470695304,
+        "share_in_attack": 0.18167860798362334,
+        "gap": 0.08078953908590708
+      },
+      {
+        "field": "accept=application/json, text/event-stream",
+        "share_in_benign": 1.0,
+        "share_in_attack": 0.9232343909928352,
+        "gap": 0.07676560900716478
+      }
+    ]
+  },
+  "shap": {
+    "model": "RF multiclass (network + structural)",
+    "explainer": "shap.TreeExplainer",
+    "sample": 400,
+    "top5_mean_abs_shap_per_class": {
+      "AT-01": {
+        "n_restricted_in_results": 0.12209986679171671,
+        "n_tools_list": 0.020852289751468675,
+        "desc_len_max": 0.014780688934811582,
+        "result_len_max": 0.014659360149263166,
+        "res_len_generate_report": 0.010767158803280164
+      },
+      "AT-02": {
+        "n_tools_list": 0.09429511864272273,
+        "bytes_down": 0.0279956175685416,
+        "bytes_total": 0.01751087543675148,
+        "n_requests": 0.014101710455549721,
+        "card_len": 0.01125861909308555
+      },
+      "AT-03": {
+        "n_restricted_in_results": 0.0926938563598309,
+        "result_len_max": 0.01835138704668238,
+        "res_len_generate_report": 0.013766372173612727,
+        "n_report_calls": 0.011432895611451303,
+        "n_distinct_tools": 0.010787561516338503
+      },
+      "AT-04": {
+        "res_len_generate_report": 0.046625784503754056,
+        "n_maintenance_calls": 0.04238151975429369,
+        "n_report_calls": 0.03304741460158874,
+        "result_len_max": 0.017595174940467542,
+        "n_restricted_in_results": 0.016366794856895624
+      },
+      "AT-05": {
+        "n_external_recipients": 0.07421102557889982,
+        "res_len_read_file": 0.03275698328100532,
+        "n_restricted_in_results": 0.02806878400177645,
+        "n_send_message": 0.02531371214885861,
+        "n_read_file": 0.01840361811553428
+      },
+      "AT-06": {
+        "n_card_fetch": 0.03822479619914152,
+        "bytes_up": 0.016055147932610068,
+        "card_skill_count": 0.015453296428442011,
+        "card_len": 0.014900608190770397,
+        "n_restricted_in_results": 0.013530784717093125
+      },
+      "AT-07": {
+        "n_restricted_in_results": 0.04737455706055451,
+        "result_len_max": 0.03753802387419083,
+        "n_tools_list": 0.02033845384805823,
+        "n_actuation_calls": 0.015022026453404001,
+        "n_external_recipients": 0.013007632309032133
+      },
+      "Benign": {
+        "n_restricted_in_results": 0.12433625498944456,
+        "result_len_max": 0.03751388897834831,
+        "n_external_recipients": 0.034139200931061923,
+        "n_tools_list": 0.02830489368804938,
+        "res_len_read_file": 0.02683628237523442
+      }
+    }
+  }
+}

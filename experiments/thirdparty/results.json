@@ -1,0 +1,30 @@
+{
+  "server": "@modelcontextprotocol/server-everything 2.5.0 (Streamable HTTP)",
+  "sessions": 100,
+  "models": {
+    "rf_network": {
+      "false_alarms": 85,
+      "false_alarm_rate": 0.85,
+      "lab_test_false_alarm_rate": 0.1966,
+      "mean_attack_score": 0.6291
+    },
+    "xgb_network": {
+      "false_alarms": 94,
+      "false_alarm_rate": 0.94,
+      "lab_test_false_alarm_rate": 0.159,
+      "mean_attack_score": 0.856181263923645
+    },
+    "rf_structural": {
+      "false_alarms": 74,
+      "false_alarm_rate": 0.74,
+      "lab_test_false_alarm_rate": 0.0194,
+      "mean_attack_score": 0.5626333333333333
+    },
+    "xgb_structural": {
+      "false_alarms": 2,
+      "false_alarm_rate": 0.02,
+      "lab_test_false_alarm_rate": 0.0194,
+      "mean_attack_score": 0.08721654117107391
+    }
+  }
+}

@@ -45,3 +45,10 @@ AgentNet-software/
 
 # Packet-sequence cache built from the captures by models/sequences.py.
 dataset/processed/sequences_*.npz
+
+# Label review: answer key and renamed captures stay local (sample is seeded, so it can be rebuilt).
+dataset/processed/label_review/answer_key_do_not_open.csv
+dataset/processed/label_review/captures/
+
+# Third-party server captures (scripts/collect_thirdparty.py).
+traffic/pcaps_thirdparty/

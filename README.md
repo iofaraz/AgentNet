@@ -212,7 +212,18 @@ What was added:
 
 Rerun with `python models/sequences.py` and then `python models/p6.py` (about 30 min on a CPU). No released file was changed.
 
-**Limits:** one AI model, one MCP server and one A2A agent. We make **no** claim about other LLMs or servers.
+**Limits:** one AI model and one A2A agent. A second MCP server was tested with normal traffic only (see below); we make **no** claim about attacks on other LLMs or servers.
+
+**How much of the proposal is covered: 74.4%** (software side 83%, hardware side 35%). We split the proposal into 54 promises and scored each one; the full list is in [`docs/proposal-coverage.md`](docs/proposal-coverage.md). Added on 22–23 Dec 2026 to close software gaps:
+
+| Proposal promise | Status |
+|---|---|
+| A detector given only "generator" fields (ports, headers, User-Agent) must stay near chance | **Done, passes only just.** ROC-AUC 0.600; F1 0.50, while answering "attack" every time gives 0.70. What little signal it finds comes from source-port numbers, which roughly reveal recording time. No detector uses ports. ([report](experiments/validity/report.md)) |
+| SHAP per attack class | **Done.** The top clues make sense, for example external recipients for exfiltration and agent-card fetches for spoofing. |
+| Flow CSVs (one row per TCP connection) | **Done:** `dataset/processed/flows/`, about 14,000 flows each for plaintext and HTTPS, with no addresses or ports. |
+| Manual label check (Cohen's kappa) | **Ready; needs two people.** Each fills in a 100-session sheet with `python scripts/label_review.py`. |
+| Normal traffic from a third-party MCP server | **Done.** 100 normal sessions with the MCP project's reference server. Without retraining, the network-only detectors wrongly flag 85–94% of them, the behaviour-clue Random Forest 74% (it still leans on traffic size), and the behaviour-clue XGBoost only **2%**, the same as in our lab. ([report](experiments/thirdparty/report.md)) |
+| 3 or more LLMs, and testing on an unseen LLM | **Script ready; needs the lab GPU:** `scripts/collect_llm_heldout.py` |
 
 **What's left:** final Phase 10 reporting and presentation. The hardware release is a separate
 24-session benign physical dataset with run-grouped evaluation; it does not establish hardware

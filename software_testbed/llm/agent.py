@@ -36,7 +36,9 @@ import os
 OLLAMA_URL = os.environ.get("AGENTNET_OLLAMA_URL", "http://127.0.0.1:11434")
 # llama3.1 8B (decision D16): llama3.2:3b stopped after one tool call in 73 of 75
 # pilot sessions; the 8B model completes multi-step tasks.
-DEFAULT_MODEL = "llama3.1:latest"
+# AGENTNET_OLLAMA_MODEL switches the model for the held-out "unseen LLM" recordings
+# (scripts/collect_llm_heldout.py); unset, everything uses llama3.1 as before.
+DEFAULT_MODEL = os.environ.get("AGENTNET_OLLAMA_MODEL", "llama3.1:latest")
 
 MAX_STEPS = 8                 # model turns per task
 MAX_CALLS_PER_TURN = 4        # tool calls executed from a single model turn
