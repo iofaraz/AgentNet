@@ -192,6 +192,28 @@ Failed attacks are **kept on purpose**: a security system must notice an attempt
 
 **Trained models for the hardware side:** the four main detectors are saved as files in [`experiments/models/`](experiments/models/): `rf_network`, `xgb_network`, `rf_structural` and `xgb_structural`. Each file carries the list of features it reads (also in `models.json`). They were trained with the same code, data and random seed as the published results, and reproduce those results exactly; `python models/export.py` recreates them. They load in `scripts/evaluate_hardware_models.py` without retraining.
 
+**Implementation plan P5/P6, software part (done):** the remaining software items of [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) are complete. We wrote the test rules down **before** running anything ([`experiments/p6/preregistration.md`](experiments/p6/preregistration.md)). Full results are in [`experiments/p6/report.md`](experiments/p6/report.md).
+
+What was added:
+- **Packet-sequence models (H2):** a 1D-CNN, plus a GRU as a check, that read the first 128 packets of a session. They use only direction, size and timing, never addresses, ports or content.
+- **Statistics:** 95% confidence intervals. These come from re-sampling whole recording runs, never single sessions.
+- **More measures:** PR-AUC, macro-F1 and per-attack F1, confusion matrices, and 5-seed stability.
+- **Generalization table** and a **sequence attribution** that shows which packets the CNN looks at.
+
+| Question (decided in advance) | Result |
+|---|---|
+| **H1:** do protocol clues beat traffic-only? | **Yes.** F1 0.96 vs 0.77; the gain is +0.18, with a 95% interval of +0.11 to +0.26. |
+| **H2:** on HTTPS, does a packet-sequence model beat the size/timing summary? | **Not shown.** F1 0.78 vs 0.80; the interval of the difference (−0.05 to +0.02) includes zero. Combining both gives a small real gain: 0.82 (+0.02). |
+| **H3:** does the software model work on hardware? | **Can't be tested yet.** There are only 5 hardware attack sessions (the rule needs 30), and the software model wrongly flags 58% of the real hardware's normal sessions. So it **does not** carry over as-is. |
+| Which attack is it? (8 classes) | Macro-F1 **0.89** with protocol clues; 0.59 from traffic only (plaintext or HTTPS). Hardest to tell apart: AT-03 vs AT-07. |
+| Train on plaintext, test on HTTPS | Sequence model **F1 0.82**, against 0.56 for the summary model. Packet order survives encryption better than totals do. |
+
+![F1 with 95% intervals](experiments/p6/fig_p6_ci.png)
+
+Rerun with `python models/sequences.py` and then `python models/p6.py` (about 30 min on a CPU). No released file was changed.
+
+**Limits:** one AI model, one MCP server and one A2A agent. We make **no** claim about other LLMs or servers.
+
 **What's left:** final Phase 10 reporting and presentation. The hardware release is a separate
 24-session benign physical dataset with run-grouped evaluation; it does not establish hardware
 attack recall or broad software-to-hardware generalization.
@@ -491,7 +513,7 @@ The laptop does the recording; the lab computer only runs the AI model. They tal
 |---|---|---|
 | Both computers | Installed Tailscale and logged in with the **same personal account** | So the laptop can reach the lab computer from anywhere, privately |
 | Lab computer | Put everything in one personal folder (e.g. `~/<your-name>-agentnet`), with its own copy of Ollama 0.40.17 (checksum verified) | The lab computer is shared; nothing of other users is touched |
-| Lab computer | Started Ollama so it **only accepts connections from the lab computer itself**, on its own port (e.g. 11500), keeping the model loaded for 24 h | No one else on the network can use it |
+| Lab computer | Started Ollama so it **only accepts connections from the lab computer itself**, on its own private port (written `<port>` below), keeping the model loaded for 24 h | No one else on the network can use it |
 | Lab computer | Downloaded `llama3.1:latest` and checked that its ID starts with `46e0c10c039e`, the same model as the laptop | Same model everywhere |
 | Lab computer | Checked `ollama ps` shows **100% GPU** | Proves the graphics card is used |
 | Laptop | Opened the pipe and told the code to use it (see the commands below) | The laptop's agent uses the lab GPU |
@@ -499,15 +521,15 @@ The laptop does the recording; the lab computer only runs the AI model. They tal
 Commands (replace the `<…>` parts with your own; **machine addresses and usernames are deliberately not written in this repository**):
 ```bash
 # On the lab computer, inside your folder: start Ollama privately on the GPU
-HOME=$PWD OLLAMA_HOST=127.0.0.1:11500 OLLAMA_MODELS=$PWD/models OLLAMA_KEEP_ALIVE=24h nohup ./ollama/bin/ollama serve > ollama.log 2>&1 &
-OLLAMA_HOST=127.0.0.1:11500 ./ollama/bin/ollama pull llama3.1:latest
+HOME=$PWD OLLAMA_HOST=127.0.0.1:<port> OLLAMA_MODELS=$PWD/models OLLAMA_KEEP_ALIVE=24h nohup ./ollama/bin/ollama serve > ollama.log 2>&1 &
+OLLAMA_HOST=127.0.0.1:<port> ./ollama/bin/ollama pull llama3.1:latest
 ```
 ```powershell
 # On the laptop, window 1: open the pipe and leave it open (a blank window is normal)
-ssh -N -L 11500:127.0.0.1:11500 <user>@<lab-computer-tailscale-address>
+ssh -N -L <port>:127.0.0.1:<port> <user>@<lab-computer-tailscale-address>
 # On the laptop, window 2: check the pipe, then collect using the lab GPU
-curl.exe http://127.0.0.1:11500/api/tags
-$env:AGENTNET_OLLAMA_URL = "http://127.0.0.1:11500"
+curl.exe http://127.0.0.1:<port>/api/tags
+$env:AGENTNET_OLLAMA_URL = "http://127.0.0.1:<port>"
 .venv\Scripts\python scripts\collect.py run --next
 ```
 - **If the lab computer restarts,** Ollama there stops and must be started again with the first command.
@@ -846,9 +868,9 @@ Real systems encrypt their traffic, which hides the messages and leaves only siz
 | `another session runner is already active` | Another collection is still running; wait or close it |
 | `5 sessions in a row were excluded` | Something is broken (often Ollama has stopped). Fix it, then run the same command again; it resumes |
 | Port already in use | A server from an earlier run is still open; close that terminal or restart the PC |
-| `cannot reach Ollama at http://127.0.0.1:11500` | The pipe to the lab computer is closed. Open it again (window 1 above) and approve the Tailscale login page if one appears |
+| `cannot reach Ollama at http://127.0.0.1:<port>` | The pipe to the lab computer is closed. Open it again (window 1 above) and approve the Tailscale login page if one appears |
 | `LLM backend unreachable - waiting …` | Normal: the pipe dropped and the collector is waiting. Reopen the pipe; it continues by itself within a few seconds |
-| The pipe program runs, but port 11500 still doesn't answer | Look at the pipe window: Tailscale shows a `login.tailscale.com` link to approve. Open it and approve |
+| The pipe program runs, but port <port> still doesn't answer | Look at the pipe window: Tailscale shows a `login.tailscale.com` link to approve. Open it and approve |
 | The pipe window shows nothing, but the check fails | Tailscale is waiting for a login approval in the browser, or Tailscale is switched off on the laptop |
 | `… already exists; logs are never overwritten` | Fixed: a resumed batch now gets `…_part2_…` logs. Update your code (`git pull`) |
 

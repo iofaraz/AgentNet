@@ -42,3 +42,6 @@ experiments/rebuild/
 
 # Local copy of the external Google Drive software corpus; never commit or push.
 AgentNet-software/
+
+# Packet-sequence cache built from the captures by models/sequences.py.
+dataset/processed/sequences_*.npz

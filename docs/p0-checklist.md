@@ -52,14 +52,14 @@ P1 implementation is complete for the reproducible smoke workflow. See [`environ
 
 ### Models and evaluation
 
-- [ ] Add MLP baseline.
-- [ ] Add packet size/direction/timing sequence extraction.
-- [ ] Add 1D-CNN and/or GRU model in PyTorch.
-- [ ] Add SHAP for supported models and sequence attribution for the neural model.
-- [ ] Add macro-F1, per-class F1, PR-AUC, confusion matrices, and false-positive rate.
-- [ ] Add paired run/group bootstrap confidence intervals.
-- [ ] Pre-register and evaluate H1, H2, and H3.
-- [ ] Test unseen LLM/server implementations or narrow E5 claims.
+- [x] Add MLP baseline. (`scripts/p5_hardware_stack.py`; software plaintext + TLS in `models/p6.py`)
+- [x] Add packet size/direction/timing sequence extraction. (`models/sequences.py`)
+- [x] Add 1D-CNN and/or GRU model in PyTorch. (1D-CNN primary, GRU ablation, `models/p6.py`)
+- [x] Add SHAP for supported models and sequence attribution for the neural model. (RF SHAP in `scripts/p5_hardware_stack.py`; gradient x input for the CNN in `experiments/p6/report.md`)
+- [x] Add macro-F1, per-class F1, PR-AUC, confusion matrices, and false-positive rate. (`experiments/p6/report.md`)
+- [x] Add paired run/group bootstrap confidence intervals. (2,000 run-group resamples, `models/p6.py`)
+- [x] Pre-register and evaluate H1, H2, and H3. (`experiments/p6/preregistration.md`; H1 supported, H2 inconclusive, H3 not testable with current hardware attack data)
+- [x] Test unseen LLM/server implementations or narrow E5 claims. (claims narrowed: one LLM, one MCP server, one A2A agent)
 
 ## P0 exit gate
 

@@ -1329,3 +1329,45 @@ Detection per attack, HTTPS network-only: AT-01 11%, AT-02 98%, AT-03 78%, AT-04
 
 **Incident, caught before pushing:** the hardware side's update removed the captures section from `.gitignore` (to commit 85 small hardware captures), so `git add -A` staged ~13,000 local software captures and the intermediate feature tables in a local commit. It was undone before any push. Narrow ignore rules now exclude only software-side local data (`traffic/pcaps/*_software_*.pcapng`, the runner lock, server logs, `final_features*.csv`); no hardware-side file is affected.
 
+
+---
+
+## Implementation plan P5/P6 — software part (22 Dec 2026)
+
+**Goal:** finish the software items still open in `IMPLEMENTATION_PLAN.md` sections 8–9 and the "Models and evaluation" list of `docs/p0-checklist.md`. The frozen releases, `models/final.py` and the published results were not changed.
+
+**Order of work**
+
+1. **Rules written first.** `experiments/p6/preregistration.md` was written before the first run. It fixes:
+   - the hypotheses, the population, the split and the primary metric (F1 at 0.5);
+   - the bootstrap: run-group resampling, 2,000 resamples, benign and attack runs resampled separately;
+   - the pass/fail rule for each hypothesis.
+2. **Sequences** (`models/sequences.py`)
+   - Input: the first 128 TCP packets of every session, with 4 channels: direction, signed size, log gap and log cumulative bytes.
+   - Ports are used only to decide direction. Addresses, ports and payload are never stored.
+   - All 9,402 sessions (plaintext + TLS) took about 1 min with 12 processes.
+   - The cache `dataset/processed/sequences_*.npz` is git-ignored.
+3. **Evaluation** (`models/p6.py`, about 29 min on CPU)
+   - Same split as `models/final.py`.
+   - Check: RF network and RF structural give F1 0.774 and 0.957, which matches the published results exactly.
+
+**Hypotheses**
+
+| | Result |
+|---|---|
+| H1 | Supported. ΔF1 +0.183, CI [+0.109, +0.262]. |
+| H2 | Inconclusive. CNN vs RF aggregate on TLS: ΔF1 −0.018, CI [−0.053, +0.020]. Fusion is +0.019, CI [+0.006, +0.031] (a secondary comparison). |
+| H3 | Not testable: 5 hardware attack and 29 hardware benign sessions. Descriptive only: the software RF flags 14 of the 24 physical benign sessions (58%). |
+
+**Other findings**
+- **Cross-transport:** the sequence CNN transfers much better than aggregate features.
+  - Plaintext → TLS: F1 0.82 vs 0.56.
+  - TLS → plaintext: F1 0.77 vs 0.57.
+- **Multiclass macro-F1:** 0.887 (network + structural), 0.593 (network), 0.590 (TLS network).
+- **Seed stability** (std over 5 seeds):
+  - RF: 0.002.
+  - CNN: 0.007 on plaintext, 0.014 on TLS.
+  - GRU: 0.048 on plaintext, the least stable model.
+- **CNN attribution (TLS):** direction gets 43% and timing 25%; packets 17–48 carry 58%. The maps agree across seeds (Spearman 0.94).
+
+**Left for the hardware side (partner):** enough labelled hardware attack sessions to test H3, and device/firmware variation.
